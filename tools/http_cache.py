@@ -28,16 +28,13 @@ def _error(source, message):
     return {"ok": False, "error": f"{source}: {message}"}
 
 
-def request_json(source, url, method="GET", params=None, body=None, timeout=30, validate=None,
-                 secret_params=None):
+def request_json(source, url, method="GET", params=None, body=None, timeout=30, validate=None):
     """Send one request and return parsed JSON.
 
     source:   short name used for the cache folder and error messages ("vep", "gnomad", ...)
     validate: optional function(data) -> problem string or None. Some APIs (GraphQL)
               answer "200 OK" even when something went wrong; validate catches that,
               and the bad answer is not cached.
-    secret_params: extra query parameters such as API keys. Sent with the request but left
-              out of the cache key, so adding or changing a key keeps the existing cache valid.
     Returns {"ok": True, "data": ..., "cached": bool} or {"ok": False, "error": "..."}.
     """
     cache_file = _cache_file(source, method, url, params, body)
@@ -45,7 +42,7 @@ def request_json(source, url, method="GET", params=None, body=None, timeout=30, 
         return {"ok": True, "data": json.loads(cache_file.read_text()), "cached": True}
 
     try:
-        resp = requests.request(method, url, params={**(params or {}), **(secret_params or {})}, json=body,
+        resp = requests.request(method, url, params=params, json=body,
                                 headers=HEADERS, timeout=timeout)
     except requests.Timeout:
         return _error(source, f"no answer within {timeout}s (timeout)")
