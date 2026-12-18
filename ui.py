@@ -180,26 +180,39 @@ div[data-testid="stFileUploader"] {{
 .rx-tl-out {{ color: {INK}; font-size: .88rem; line-height: 1.5; background: {WASH}; border: 1px solid {LINE};
               border-radius: 3px; padding: 7px 11px; margin-top: 4px; }}
 
-.rx-pipe {{ display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin: 6px 0 22px; }}
-@media (max-width: 980px) {{ .rx-pipe {{ grid-template-columns: 1fr 1fr; }} }}
+.rx-pipe {{ display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin: 6px 0 12px; }}
+@media (max-width: 980px) {{ .rx-pipe {{ grid-template-columns: repeat(2, 1fr); }} }}
 .rx-pipe-step {{ position: relative; background: {SURFACE}; border: 1px solid {LINE}; border-radius: 4px;
-                 padding: 16px; }}
-.rx-pipe-step:not(:last-child)::after {{ content: ""; position: absolute; right: -9px; top: 34px;
-                 width: 7px; height: 7px; border-top: 1.5px solid {SLATE}; border-right: 1.5px solid {SLATE};
-                 transform: rotate(45deg); }}
-.rx-pipe-agent {{ background: {NAVY}; border-color: {NAVY}; }}
+                 padding: 14px 14px 12px; min-height: 100%; }}
+.rx-pipe-step.rx-pipe-on {{ border-color: {TEAL}; box-shadow: inset 3px 0 0 {TEAL}; }}
 .rx-pipe-icon {{ width: 36px; height: 36px; border-radius: 4px; display: flex; align-items: center;
                  justify-content: center; font-size: 18px; background: {WASH}; color: {TEAL};
-                 margin-bottom: 12px; }}
-.rx-pipe-agent .rx-pipe-icon {{ background: rgba(255,255,255,.08); color: #9ec5cc; }}
+                 margin-bottom: 10px; }}
 .rx-pipe-num {{ font-size: .7rem; font-weight: 700; letter-spacing: .1em; color: {SLATE}; }}
-.rx-pipe-title {{ font-family: 'Newsreader', Georgia, serif; font-weight: 600; font-size: 1.08rem;
+.rx-pipe-title {{ font-family: 'Newsreader', Georgia, serif; font-weight: 600; font-size: 1.05rem;
                   color: {INK}; margin: 2px 0 4px; }}
-.rx-pipe-agent .rx-pipe-title {{ color: #fff; }}
-.rx-pipe-text {{ font-size: .82rem; color: {MUTED}; line-height: 1.45; min-height: 2.4em; }}
-.rx-pipe-agent .rx-pipe-text {{ color: #b7c4d0; }}
-.rx-pipe-src {{ font-size: .72rem; color: {TEAL}; margin-top: 10px; font-weight: 600; }}
-.rx-pipe-agent .rx-pipe-src {{ color: #9ec5cc; }}
+.rx-pipe-text {{ font-size: .8rem; color: {MUTED}; line-height: 1.4; }}
+.rx-pipe-src {{ font-size: .72rem; color: {TEAL}; margin-top: 8px; font-weight: 600; }}
+.rx-pipe-badge {{ display: inline-block; margin-top: 8px; font-size: .65rem; font-weight: 700;
+                  letter-spacing: .06em; text-transform: uppercase; color: {NAVY};
+                  background: {WASH}; border: 1px solid {LINE}; border-radius: 3px; padding: 2px 6px; }}
+.rx-pipe-detail {{ background: {SURFACE}; border: 1px solid {LINE}; border-left: 3px solid {TEAL};
+                   border-radius: 4px; padding: 14px 16px; margin: 0 0 22px; }}
+.rx-pipe-detail strong {{ color: {INK}; }}
+
+/* Method / markdown tables: never blow out the layout */
+[data-testid="stMarkdownContainer"] table {{
+  width: 100% !important; max-width: 100% !important;
+  table-layout: fixed !important; border-collapse: collapse;
+}}
+[data-testid="stMarkdownContainer"] th,
+[data-testid="stMarkdownContainer"] td {{
+  white-space: normal !important; overflow-wrap: anywhere; word-break: break-word;
+  vertical-align: top; font-size: .84rem; line-height: 1.4;
+}}
+[data-testid="stVerticalBlockBorderWrapper"] {{
+  max-width: 100%; overflow-x: auto;
+}}
 </style>
 """
 
@@ -390,21 +403,49 @@ def category_scale(points=None):
           f'aria-label="Point scale">{"".join(parts)}</svg>')
 
 
-PIPELINE = [("user", "Phenotype", "Clinical text becomes verified HPO terms", "Monarch"),
-            ("filter", "Triage", "Every variant annotated, filtered and scored", "VEP · gnomAD · ClinVar"),
-            ("target", "Match", "Each gene's diseases compared with the patient", "Monarch · HPO"),
-            ("chip", "Investigate", "The agent decides which tools to call next", "Grok"),
-            ("layers", "Evidence", "Papers, drugs and a checked report", "PubMed · Open Targets")]
+PIPELINE = [
+    ("user", "Phenotype", "Clinical text becomes verified HPO terms", "Monarch",
+     "Free-text features are mapped to HPO IDs and checked against Monarch. Invented IDs are rejected."),
+    ("filter", "Triage", "Every variant annotated, filtered and scored", "VEP · gnomAD · ClinVar",
+     "Deterministic (no LLM): VEP annotation, frequency, ClinVar, ACMG-inspired points, optional trio/CNV."),
+    ("target", "Match", "Each gene's diseases compared with the patient", "Monarch · HPO · PanelApp",
+     "Gene–disease phenotypes are scored against the patient; PanelApp can add a soft prior."),
+    ("chip", "Investigate", "The agent decides which tools to call next", "Grok",
+     "Grok picks which candidates to dig into (literature, therapy, extra evidence) and records why. "
+     "This is one step in the middle of the pipeline — not the end."),
+    ("check", "Report", "Grounded conclusion with downloadable evidence", "PubMed · Open Targets · checks",
+     "finish_report is validated: variant IDs, HPO IDs, PMIDs and drug names must come from tools."),
+]
 
 
 def pipeline():
+    """Five equal steps; click one to read detail. Step 4 is the agent — not a dead end."""
+    if "pipe_step" not in st.session_state:
+        st.session_state["pipe_step"] = 1
+    cols = st.columns(5, gap="small")
+    for i, (icon_name, title, text, source, _detail) in enumerate(PIPELINE, 1):
+        with cols[i - 1]:
+            label = f"{i}. {title}"
+            if st.button(label, key=f"pipe_btn_{i}", width="stretch",
+                         type="primary" if st.session_state["pipe_step"] == i else "secondary"):
+                st.session_state["pipe_step"] = i
+    selected = st.session_state["pipe_step"]
     cards = []
-    for i, (icon_name, title, text, source) in enumerate(PIPELINE, 1):
-        agent = " rx-pipe-agent" if title == "Investigate" else ""
-        cards.append(f'<div class="rx-pipe-step{agent}"><div class="rx-pipe-icon">{icon(icon_name)}</div>'
-                     f'<div class="rx-pipe-num">STEP {i}</div><div class="rx-pipe-title">{title}</div>'
-                     f'<div class="rx-pipe-text">{text}</div><div class="rx-pipe-src">{source}</div></div>')
+    for i, (icon_name, title, text, source, _detail) in enumerate(PIPELINE, 1):
+        on = " rx-pipe-on" if i == selected else ""
+        badge = '<div class="rx-pipe-badge">Agent (Grok)</div>' if title == "Investigate" else ""
+        cards.append(
+            f'<div class="rx-pipe-step{on}"><div class="rx-pipe-icon">{icon(icon_name)}</div>'
+            f'<div class="rx-pipe-num">STEP {i} of 5</div><div class="rx-pipe-title">{esc(title)}</div>'
+            f'<div class="rx-pipe-text">{esc(text)}</div>'
+            f'<div class="rx-pipe-src">{esc(source)}</div>{badge}</div>')
     _html(f'<div class="rx-pipe">{"".join(cards)}</div>')
+    icon_name, title, _text, source, detail = PIPELINE[selected - 1]
+    _html(f'<div class="rx-pipe-detail"><div class="rx-label">{icon(icon_name)}'
+          f'Step {selected} of 5 — {esc(title)}</div>'
+          f'<p style="margin:0 0 6px;color:{INK};line-height:1.5">{esc(detail)}</p>'
+          f'<div class="rx-pipe-src">{esc(source)}</div></div>')
+    st.caption("Click a step above to inspect it. The flow is Phenotype → Triage → Match → Investigate → Report.")
 
 
 # --- charts ------------------------------------------------------------------------------

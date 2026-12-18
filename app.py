@@ -517,7 +517,7 @@ def page_benchmark():
 def page_method():
     ui.page_header("How it works", "Method", "What runs, in what order, and where every number comes from.")
     ui.pipeline()
-    left, right = st.columns([1.15, 1], gap="large")
+    left, right = st.columns([1.2, 1], gap="large")
     with left:
         st.markdown("""
 **Phenotype.** The clinical text becomes HPO terms, each verified against the Monarch API. An ID the
@@ -544,25 +544,37 @@ it is checked: variant IDs, HPO IDs, PMIDs and drug names that no tool returned 
     with right, st.container(border=True):
         ui.label("Point scale and categories", "layers")
         ui.category_scale()
-        st.caption("Variant points add up to a category (Tavtigian 2020, PMID 32720330). The gene score adds "
+        st.caption("Variant points → Tavtigian 2020 categories (PMID 32720330). Gene score adds "
                    "two-hit, phenotype and inheritance points to the best variant.")
-        st.markdown("""
-| Evidence | Points | Source |
-|---|---|---|
-| Predicted LoF (PVS1) | +4 / +2 / +1 | MANE + last-exon/`start_lost` rules; **downgrade if gene not LoF-constrained** (gnomAD oe_lof_upper / pLI) |
-| Absent or rare in gnomAD (PM2) | +1 | gnomAD v4 |
-| REVEL missense (PP3 / BP4) | +4 to -4 | Pejaver 2022 |
-| SpliceAI (PP3 / BP4 splice) | +1 / -1 | ClinGen SVI ≥0.2 / ≤0.1 Supporting; skipped if canonical splice already has PVS1 |
-| Other pathogenic missense, same residue (PM5) | +2 | ClinVar |
-| ClinVar assertion, by review stars | ±1 / ±2 / ±4 | External signal, not ACMG PP5 |
-| Too common (BS1 / BA1) | -4 / -8 | LoF uses tighter BS1 (0.1%) |
-| Healthy homozygotes (BS2) | -2 | gnomAD v4 |
-| Two hits (`two_hits` / `two_hits_unphased`) | +2 | Homo/hemi vs two hets — **unphased hets warn cis/trans unknown** |
-| Phenotype match (`PP4_heuristic`) | +4 / +2 | RareDx heuristic, not ACMG PP4 |
-| Inheritance mismatch (`inheritance_heuristic`) | -3 | RareDx heuristic |
-""")
-        st.caption("Phenotype and inheritance codes are RareDx research heuristics. PVS1 never reaches Very Strong "
-                   "without curated gene mechanism. SpliceAI follows ClinGen SVI Supporting weight (PMID 37352813).")
+
+    ui.label("Evidence codes", "layers")
+    st.dataframe(
+        [
+            {"Evidence": "Predicted LoF (PVS1)", "Points": "+4 / +2 / +1",
+             "Notes": "MANE; last-exon / start_lost; downgrade if gene not LoF-constrained (oe_lof_upper / pLI)"},
+            {"Evidence": "Absent or rare (PM2)", "Points": "+1", "Notes": "gnomAD v4"},
+            {"Evidence": "REVEL missense (PP3/BP4)", "Points": "+4 to −4", "Notes": "Pejaver 2022"},
+            {"Evidence": "SpliceAI (PP3/BP4 splice)", "Points": "+1 / −1",
+             "Notes": "ClinGen SVI ≥0.2 / ≤0.1 Supporting; skipped if canonical splice already has PVS1"},
+            {"Evidence": "Same-residue pathogenic (PM5)", "Points": "+2", "Notes": "ClinVar"},
+            {"Evidence": "ClinVar assertion", "Points": "±1 / ±2 / ±4", "Notes": "By review stars; not ACMG PP5"},
+            {"Evidence": "Too common (BS1/BA1)", "Points": "−4 / −8", "Notes": "LoF uses tighter BS1 (0.1%)"},
+            {"Evidence": "Healthy homozygotes (BS2)", "Points": "−2", "Notes": "gnomAD v4"},
+            {"Evidence": "Two hits / unphased", "Points": "+2",
+             "Notes": "two_hits vs two_hits_unphased — hets warn cis/trans unknown"},
+            {"Evidence": "Phenotype (PP4_heuristic)", "Points": "+4 / +2", "Notes": "RareDx heuristic, not ACMG PP4"},
+            {"Evidence": "Inheritance heuristic", "Points": "−3", "Notes": "Carrier-like vs recessive disease"},
+        ],
+        hide_index=True,
+        width="stretch",
+        column_config={
+            "Evidence": st.column_config.TextColumn("Evidence", width="medium"),
+            "Points": st.column_config.TextColumn("Points", width="small"),
+            "Notes": st.column_config.TextColumn("Notes", width="large"),
+        },
+    )
+    st.caption("Phenotype and inheritance codes are RareDx research heuristics. PVS1 never reaches Very Strong "
+               "without curated gene mechanism. SpliceAI: ClinGen SVI Supporting weight (PMID 37352813).")
     st.info("Research-support tool: it ranks hypotheses for a specialist to examine. It does not make a "
             "diagnosis and does not give treatment advice.", icon=":material/info:")
 
