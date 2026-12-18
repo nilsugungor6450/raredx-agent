@@ -10,6 +10,14 @@ that the model does not invent identifiers.
 
 ---
 
+## Try it
+
+**[https://raredx-agent.streamlit.app](https://raredx-agent.streamlit.app)**
+
+Open the app, pick a case from **Demo library**, and run RareDx. No local files required.
+
+---
+
 ## What it does
 
 1. Maps free-text phenotype → verified HPO terms (Monarch)
@@ -35,15 +43,6 @@ triage still needs a VCF or HGVS list; RareDx does not call variants from reads)
 | Phenotype `.txt` / `.md` or typed notes | Clinical features |
 
 Not supported as callers: FASTQ, BAM-only analysis, PLINK, 23andMe dumps, automatic GRCh37→38 lift-over.
-
-Demo upload pairs (if present next to this repo): `../datasets/upload_samples/`  
-Blind benchmark (16 cases): `../datasets/inputs/` + `../datasets/answer_keys/`
-
----
-
-## Try it
-
-**[https://raredx-agent.streamlit.app](https://raredx-agent.streamlit.app)**
 
 ---
 
@@ -101,8 +100,6 @@ Tool results are cached under `.cache/` so demos keep working offline after one 
   the LLM.
 - **Privacy.** Uploaded paths are rewritten before the model sees them (`generic_file_name`). Private
   uploads are deleted after the run and never listed in the Case library.
-- **Blind benchmarks.** Prefer small PRs. Do not tune scoring against `datasets/answer_keys/` with the
-  keys open in context.
 
 ### BAM / CRAM
 
@@ -117,9 +114,22 @@ Tool results are cached under `.cache/` so demos keep working offline after one 
 ```bash
 python -m unittest discover tests -v
 python -m tools.pubmed --repurpose SCN1A "Dravet syndrome"
+python agent.py demo_case/dravet_scn1a/case.json
 ```
 
-### Deploy notes
+### Deploy notes / how to start locally
+
+Live app: [https://raredx-agent.streamlit.app](https://raredx-agent.streamlit.app)
+
+To run from this repo:
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+# optional BAM/CRAM headers: pip install 'pysam>=0.22.0'
+export XAI_API_KEY=...   # Grok / xAI
+streamlit run app.py
+```
 
 - Streamlit Cloud: put `XAI_API_KEY` in app Secrets; never commit `.env`.
 - `maxUploadSize` in `.streamlit/config.toml` is raised for large VCF/BAM uploads.
@@ -129,5 +139,5 @@ python -m tools.pubmed --repurpose SCN1A "Dravet syndrome"
 ## Licence / data
 
 Public APIs: Ensembl, gnomAD, ClinVar/NCBI, Monarch, PanelApp, Open Targets, ClinicalTrials.gov,
-Europe PMC. Demo and dataset variants are built from published ClinVar / phenopacket-store / GIAB
-material — see `demo_case/README.md` and `../datasets/README.md` when that sibling repo is present.
+Europe PMC. Demo variants in `demo_case/` are built from published ClinVar material — see
+`demo_case/README.md`.
