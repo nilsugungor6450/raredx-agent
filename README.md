@@ -1,3 +1,6 @@
+**Live app:** [https://raredx-agent.streamlit.app](https://raredx-agent.streamlit.app)  
+Open the app, pick a case from **Demo library**, and run RareDx. No local files required.
+
 # RareDx Agent
 
 A research-support agent for **rare-disease Mendelian variant interpretation**.
@@ -7,14 +10,6 @@ ACMG-inspired evidence, pulls literature and therapy hypotheses from public data
 that the model does not invent identifiers.
 
 > **Not a diagnosis.** Outputs must be reviewed by a qualified clinical geneticist.
-
----
-
-## Try it
-
-**[https://raredx-agent.streamlit.app](https://raredx-agent.streamlit.app)**
-
-Open the app, pick a case from **Demo library**, and run RareDx. No local files required.
 
 ---
 
