@@ -1,0 +1,12 @@
+##fileformat=VCFv4.2
+##reference=GRCh38
+##comment=Parser test fixture, NOT a patient. Positions from ClinVar BUB1B records VCV000006760, VCV000006768, VCV000006766, VCV000006761, VCV000006765; ref bases checked against Ensembl GRCh38.
+##FILTER=<ID=LowQual,Description="Low quality call">
+##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO	FORMAT	PATIENT
+15	40176672	rs28989186	C	T	.	PASS	.	GT	0/1
+chr15	40206281	.	TT	T	.	PASS	.	GT	0|1
+15	40202609	.	G	A,T	.	PASS	.	GT	1/2
+15	40212643	.	C	T	.	PASS	.	GT	0/0
+15	40220641	.	T	C	.	LowQual	.	GT	0/1
+15	40300000	.	N	<DEL>	.	PASS	.	GT	0/1
