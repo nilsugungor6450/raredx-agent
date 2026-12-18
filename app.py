@@ -270,17 +270,27 @@ def page_analyze():
                        "analysis stays private to this browser session; download the run file to keep it.",
                        icon=":material/shield:")
             upload = st.file_uploader("Variant file (VCF on GRCh38, or one HGVS / chrom-pos-ref-alt per line)",
-                                      type=["vcf", "gz", "txt"])
+                                      type=["vcf", "gz", "txt"], key="variant_upload")
+            pheno_upload = st.file_uploader(
+                "Phenotype file (plain text, English — e.g. sex, age, clinical features)",
+                type=["txt", "md"], key="pheno_upload")
             cnv_upload = st.file_uploader("Optional CNV BED/TSV (chrom start end type)",
                                           type=["bed", "tsv", "txt"], key="cnv_upload")
             with st.expander("Optional trio sample names (multi-sample VCF)"):
                 trio_proband = st.text_input("Proband sample", placeholder="defaults to first sample")
                 trio_mother = st.text_input("Mother sample")
                 trio_father = st.text_input("Father sample")
-            phenotype = st.text_area("Phenotype (free text, English)", height=130,
-                                     placeholder="Sex: female. Age 4 years. Clinical features: ...")
-            case = ({"title": "Uploaded case", "private": True, "phenotype": phenotype.strip()}
-                    if upload and phenotype.strip() else None)
+            phenotype = ""
+            if pheno_upload:
+                try:
+                    phenotype = pheno_upload.getvalue().decode("utf-8").strip()
+                except UnicodeDecodeError:
+                    phenotype = pheno_upload.getvalue().decode("latin-1").strip()
+                if phenotype:
+                    with st.expander("Phenotype preview", expanded=False):
+                        st.text(phenotype[:2000] + ("…" if len(phenotype) > 2000 else ""))
+            case = ({"title": "Uploaded case", "private": True, "phenotype": phenotype}
+                    if upload and phenotype else None)
             if case and (trio_proband or trio_mother or trio_father):
                 case["trio"] = {k: v for k, v in {
                     "proband": trio_proband.strip() or None,
