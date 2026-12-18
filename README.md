@@ -41,28 +41,9 @@ Blind benchmark (16 cases): `../datasets/inputs/` + `../datasets/answer_keys/`
 
 ---
 
-## Quick start
+## Try it
 
-```bash
-cd raredx-agent
-python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-
-# Optional: BAM/CRAM header metadata
-# pip install 'pysam>=0.22.0'
-
-export XAI_API_KEY=...   # Grok / xAI
-
-streamlit run app.py
-```
-
-CLI on one case:
-
-```bash
-python agent.py demo_case/dravet_scn1a/case.json
-python evaluate.py                  # demo triage ranks
-python evaluate.py --datasets       # blind set triage (../datasets/inputs)
-```
+**[https://raredx-agent.streamlit.app](https://raredx-agent.streamlit.app)**
 
 ---
 
