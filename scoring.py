@@ -13,6 +13,12 @@ This is a research-support ranking, NOT a clinical ACMG classification:
 functional assays are not available here, and a ClinVar assertion is used as an
 extra signal (ACMG PP5/BP6 were retired). De novo / segregation points are applied
 only when a multi-sample trio VCF is provided.
+
+PVS1 uses a simplified ClinGen-style strength ladder (MANE preferred; last-exon /
+start_lost downgrades; never Very Strong without curated gene mechanism).
+Phenotype and inheritance gene-level points are RareDx heuristics (PP4_heuristic /
+inheritance_heuristic), not published ACMG codes. Predicted LoF uses a tighter
+BS1 allele-frequency threshold than missense/synonymous.
 """
 import re
 
@@ -23,6 +29,7 @@ LENGTH_CHANGE = {"inframe_insertion", "inframe_deletion", "stop_lost", "protein_
 
 RARE_AF = 1e-4         # PM2: absent from gnomAD, or allele frequency below this
 BS1_FAF = 0.01         # BS1: popmax FAF95 above this (generic rare-disease threshold)
+BS1_FAF_LOF = 0.001    # tighter BS1 when the variant is predicted LoF (severe disease context)
 BA1_FAF = 0.05         # BA1: stand-alone benign
 BS2_HOMOZYGOTES = 5    # healthy homozygotes argue against a severe recessive disease
 
@@ -65,20 +72,63 @@ def category(points):
 
 
 # --- evidence from each data source ---------------------------------------------
+def _exon_index(exon_field):
+    """VEP 'exon' looks like '5/8' → (5, 8)."""
+    if not exon_field or "/" not in str(exon_field):
+        return None, None
+    left, right = str(exon_field).split("/", 1)
+    try:
+        return int(left), int(right)
+    except ValueError:
+        return None, None
+
+
+def _pvs1_strength(vep, terms):
+    """Simplified ClinGen-style PVS1 strength (never Very Strong without curated mechanism).
+
+    Returns (code, points, reason). Downgrades for start_lost, likely NMD escape (last exon),
+    and annotation not on MANE Select.
+    """
+    lof_terms = sorted(terms & LOF)
+    notes = [f"Predicted LoF ({', '.join(lof_terms)})"]
+    points = 4  # Strong ceiling — gene LoF mechanism not curated here
+
+    if terms == {"start_lost"} or (terms & {"start_lost"} and not (terms & (LOF - {"start_lost"}))):
+        points = min(points, 2)
+        notes.append("start_lost alone: initiation-codon effect is gene-specific → Moderate")
+
+    exon_i, exon_n = _exon_index(vep.get("exon"))
+    if (exon_i and exon_n and exon_i == exon_n
+            and terms & {"stop_gained", "frameshift_variant", "stop_lost"}):
+        points = min(points, 2)
+        notes.append(f"last exon ({exon_i}/{exon_n}): NMD escape likely → Moderate")
+
+    if vep.get("mane_select"):
+        notes.append(f"MANE Select transcript ({vep['mane_select']})")
+    elif vep.get("canonical"):
+        points = 2 if points >= 4 else 1
+        notes.append("not MANE Select (Ensembl canonical used) → downgraded one level")
+    else:
+        points = 2 if points >= 4 else 1
+        notes.append("MANE/canonical not marked → conservative strength")
+
+    notes.append("not Very Strong: disease LoF mechanism and full ClinGen PVS1 tree not applied")
+    code = {4: "PVS1_Strong", 2: "PVS1_Moderate", 1: "PVS1_Supporting"}.get(points, "PVS1_Supporting")
+    return code, points, ". ".join(notes) + "."
+
+
 def _consequence_evidence(vep):
     terms = set(vep.get("consequences") or [])
     if terms & LOF:
-        return [_ev("PVS1_Strong", 4,
-                    f"Predicted loss of function ({', '.join(sorted(terms & LOF))}). Applied at Strong, "
-                    "not Very Strong: LoF disease mechanism and NMD escape were not checked.",
-                    "Ensembl VEP")]
+        code, points, reason = _pvs1_strength(vep, terms)
+        return [_ev(code, points, reason, "Ensembl VEP (PVS1 heuristic)")]
     if terms & LENGTH_CHANGE:
         return [_ev("PM4", 2, f"Protein length change ({', '.join(sorted(terms & LENGTH_CHANGE))}).",
                     "Ensembl VEP")]
     return []
 
 
-def _frequency_evidence(gnomad):
+def _frequency_evidence(gnomad, vep=None):
     if not gnomad or not gnomad.get("ok"):
         return [_ev("note", 0, "gnomAD data unavailable: no frequency evidence applied.", "gnomAD")]
     if not gnomad["found"]:
@@ -86,13 +136,17 @@ def _frequency_evidence(gnomad):
 
     af, faf = gnomad.get("af") or 0.0, gnomad.get("popmax_faf95") or 0.0
     homozygotes = gnomad.get("homozygotes") or 0
+    lof = bool(set((vep or {}).get("consequences") or []) & LOF)
+    bs1_cut = BS1_FAF_LOF if lof else BS1_FAF
     evidence = []
     if faf > BA1_FAF:
         evidence.append(_ev("BA1", -8, f"Common: popmax FAF95 {faf:.1%} ({gnomad['popmax_population']}) "
                                        f"is above {BA1_FAF:.0%}.", gnomad["url"]))
-    elif faf > BS1_FAF:
-        evidence.append(_ev("BS1", -4, f"Too frequent for a rare disease: popmax FAF95 {faf:.2%} "
-                                       f"({gnomad['popmax_population']}) is above {BS1_FAF:.0%}.",
+    elif faf > bs1_cut:
+        context = (f"predicted LoF → tighter BS1 threshold {bs1_cut:.1%}"
+                   if lof else f"generic rare-disease threshold {bs1_cut:.0%}")
+        evidence.append(_ev("BS1", -4, f"Too frequent for this context: popmax FAF95 {faf:.2%} "
+                                       f"({gnomad['popmax_population']}); {context}.",
                             gnomad["url"]))
     elif max(af, faf) < RARE_AF:
         evidence.append(_ev("PM2_Supporting", 1, f"Rare in gnomAD v4: allele frequency {af:.1e}.",
@@ -219,8 +273,12 @@ def phenotype_evidence(matches):
             points, verdict = 0, "clearly weaker than the best match"
         out[gene] = {
             "points": points,
-            "reason": f"Patient phenotype vs {b['name']}: similarity {b['similarity']} "
-                      f"(best candidate {top}), {verdict}. Inheritance: {b['inheritance'] or 'not given'}.",
+            "reason": (f"RareDx phenotype heuristic (not ACMG PP4; thresholds "
+                       f"min_sim={PHENOTYPE_MIN_SIMILARITY}, best_margin={PHENOTYPE_BEST_MARGIN}, "
+                       f"near_margin={PHENOTYPE_NEAR_MARGIN}). "
+                       f"Patient vs {b['name']}: similarity {b['similarity']} "
+                       f"(best candidate {top}), {verdict}. "
+                       f"Inheritance: {b['inheritance'] or 'not given'}."),
             "source": b["url"], "inheritance": b["inheritance"], "disease": b["name"],
         }
     return out
@@ -234,7 +292,8 @@ def score_variant(vep, gnomad=None, clinvar=None, zygosity=None, segregation=Non
                 "category": "Not scored", "zygosity": zygosity,
                 "evidence": [_ev("note", 0, f"VEP annotation failed: {(vep or {}).get('error')}", "Ensembl VEP")]}
 
-    evidence = (_consequence_evidence(vep) + _frequency_evidence(gnomad) + _in_silico_evidence(vep, gnomad)
+    evidence = (_consequence_evidence(vep) + _frequency_evidence(gnomad, vep)
+                + _in_silico_evidence(vep, gnomad)
                 + _same_residue_evidence(vep, clinvar) + _clinvar_evidence(clinvar) + _note_spliceai(gnomad)
                 + _segregation_evidence(segregation))
     points = sum(e["points"] for e in evidence)
@@ -318,15 +377,17 @@ def rank_genes(scored_variants, phenotype=None, panel_genes=None):
                                 "VCF genotype"))
         if gene in phenotype:
             p = phenotype[gene]
-            evidence.append(_ev("phenotype_match", p["points"], p["reason"], p["source"]))
+            evidence.append(_ev("PP4_heuristic", p["points"], p["reason"], p["source"]))
             mode = (p.get("inheritance") or "").lower()
             carrier_like = hits and not biallelic and (
                 mode == "autosomal recessive inheritance"
                 or (mode == "x-linked recessive inheritance" and all(v["zygosity"] == "heterozygous" for v in hits)))
             if carrier_like:
-                evidence.append(_ev("inheritance_mismatch", INHERITANCE_PENALTY,
-                                    f"Only one heterozygous qualifying variant, but {p['disease']} is "
-                                    f"{p['inheritance'].lower()}: consistent with carrier status.", p["source"]))
+                evidence.append(_ev("inheritance_heuristic", INHERITANCE_PENALTY,
+                                    f"RareDx inheritance heuristic (not a published ACMG code): "
+                                    f"only one heterozygous qualifying variant, but {p['disease']} is "
+                                    f"{p['inheritance'].lower()} — consistent with carrier status; "
+                                    f"phase of additional hits unknown.", p["source"]))
         if gene in panel_genes:
             info = panel_genes[gene]
             evidence.append(_ev("panel_prior", PANEL_PRIOR_POINTS,

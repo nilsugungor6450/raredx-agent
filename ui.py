@@ -416,8 +416,10 @@ def _show(chart):
     st.altair_chart(chart, width="stretch", theme=None)
 
 
-SCORE_PARTS = {"two_hits": "Two hits", "phenotype_match": "Phenotype match",
-               "inheritance_mismatch": "Inheritance mismatch"}
+SCORE_PARTS = {"two_hits": "Two hits", "PP4_heuristic": "Phenotype (heuristic)",
+               "inheritance_heuristic": "Inheritance (heuristic)", "panel_prior": "PanelApp",
+               "phenotype_match": "Phenotype (heuristic)",  # legacy runs
+               "inheritance_mismatch": "Inheritance (heuristic)"}
 
 
 def score_composition(genes, limit=8):

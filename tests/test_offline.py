@@ -68,9 +68,11 @@ class VcfParsing(unittest.TestCase):
         self.assertEqual(by_var["1-300-G-A"]["segregation"]["pattern"], "unknown")
 
 
-def vep(consequences, gene="GENE1", vid="1-100-A-G", hgvsp=None):
+def vep(consequences, gene="GENE1", vid="1-100-A-G", hgvsp=None, mane_select="NM_1.1",
+        exon="2/10", canonical=True):
     return {"ok": True, "variant_id": vid, "gene_symbol": gene, "consequences": consequences,
-            "hgvs_refseq": "NM_1.1:c.1A>G", "hgvsp": hgvsp}
+            "hgvs_refseq": "NM_1.1:c.1A>G", "hgvsp": hgvsp, "mane_select": mane_select,
+            "canonical": canonical, "exon": exon, "biotype": "protein_coding"}
 
 
 ABSENT = {"ok": True, "found": False, "url": "gnomad"}
@@ -90,6 +92,24 @@ class Scoring(unittest.TestCase):
         scored = score_variant(vep(["stop_gained"]), ABSENT, CLINVAR_P, "heterozygous")
         self.assertEqual(scored["points"], 4 + 1 + 4)
         self.assertEqual(scored["category"], "Likely pathogenic")
+        self.assertIn("PVS1_Strong", {e["code"] for e in scored["evidence"]})
+
+    def test_pvs1_last_exon_and_non_mane_downgrade(self):
+        last = score_variant(vep(["frameshift_variant"], exon="8/8"), ABSENT, {"ok": True, "found": False})
+        self.assertIn("PVS1_Moderate", {e["code"] for e in last["evidence"]})
+        self.assertEqual([e["points"] for e in last["evidence"] if e["code"].startswith("PVS1")][0], 2)
+        non_mane = score_variant(
+            vep(["stop_gained"], mane_select=None, canonical=True, exon="2/10"),
+            ABSENT, {"ok": True, "found": False})
+        self.assertIn("PVS1_Moderate", {e["code"] for e in non_mane["evidence"]})
+
+    def test_lof_uses_tighter_bs1(self):
+        mid = {"ok": True, "found": True, "af": 0.005, "popmax_faf95": 0.005,
+               "popmax_population": "nfe", "homozygotes": 0, "url": "gnomad"}
+        lof = score_variant(vep(["stop_gained"]), mid, {"ok": True, "found": False})
+        syn = score_variant(vep(["synonymous_variant"]), mid, {"ok": True, "found": False})
+        self.assertIn("BS1", {e["code"] for e in lof["evidence"]})
+        self.assertNotIn("BS1", {e["code"] for e in syn["evidence"] if e["points"]})
 
     def test_common_variant_is_benign(self):
         scored = score_variant(vep(["synonymous_variant"]), COMMON, {"ok": True, "found": False})
@@ -106,6 +126,9 @@ class Scoring(unittest.TestCase):
         self.assertEqual(genes["REC"]["score"], 9 + 2 + 4)
         self.assertEqual(genes["CARRIER"]["score"], 9 + 4 - 3)
         self.assertEqual(rank_genes([a, b, c])[0]["gene"], "REC")
+        codes = {e["code"] for e in genes["CARRIER"]["gene_evidence"]}
+        self.assertIn("PP4_heuristic", codes)
+        self.assertIn("inheritance_heuristic", codes)
 
     def test_de_novo_adds_ps2(self):
         scored = score_variant(vep(["missense_variant"], "GENE1", "1-100-A-G"), ABSENT,

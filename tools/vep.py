@@ -26,6 +26,7 @@ PARAMS = {
     "uniprot": 1,     # add UniProt/SwissProt protein IDs
     "hgvs": 1,        # add HGVS c. and p. notation
     "vcf_string": 1,  # add our common variant ID "chrom-pos-ref-alt"
+    "numbers": 1,     # exon / intron numbers (needed for PVS1 last-exon / NMD heuristic)
 }
 BATCH_SIZE = 200
 TIMEOUT = 120  # seconds; a 200-variant batch can be slow
@@ -42,12 +43,19 @@ def _vep_input(variant):
 
 
 def _main_transcript(transcripts):
-    """A variant can touch several genes/transcripts. Prefer MANE Select,
-    then the canonical transcript, then the most severe impact."""
+    """Prefer MANE Select (clinical reference), then Ensembl canonical, then impact.
+
+    Scoring (PVS1) trusts MANE when present; non-MANE picks are flagged downstream.
+    """
     return max(
         transcripts,
-        key=lambda t: (bool(t.get("mane_select")), bool(t.get("canonical")),
-                       IMPACT_ORDER.get(t.get("impact"), 0)),
+        key=lambda t: (
+            2 if t.get("mane_select") else 0,
+            1 if t.get("canonical") else 0,
+            IMPACT_ORDER.get(t.get("impact"), 0),
+            # stable tie-break: prefer protein_coding
+            1 if t.get("biotype") == "protein_coding" else 0,
+        ),
         default={},
     )
 
@@ -71,6 +79,12 @@ def _clean(raw, variant, cached):
         "gene_id": t.get("gene_id"),
         "transcript": t.get("transcript_id"),
         "mane_select": t.get("mane_select"),
+        "canonical": bool(t.get("canonical")),
+        "biotype": t.get("biotype"),
+        "exon": t.get("exon"),
+        "intron": t.get("intron"),
+        "cds_start": t.get("cds_start"),
+        "cds_end": t.get("cds_end"),
         "hgvsc": t.get("hgvsc"),
         "hgvs_refseq": hgvs_refseq,
         "hgvsp": t.get("hgvsp"),
