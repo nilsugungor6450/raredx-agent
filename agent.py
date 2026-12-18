@@ -17,7 +17,7 @@ from tools.clinvar import lookup_variant
 from tools.gnomad import get_frequency
 from tools.opentargets import therapy_options
 from tools.phenotype import map_phenotype, match_gene
-from tools.pubmed import find_literature
+from tools.pubmed import drug_mentioned_in_corpus, find_literature, find_repurposing_literature
 from tools.vcf import read_variants
 from tools.vep import annotate_variant
 
@@ -36,13 +36,18 @@ You get a patient case (phenotype + variant file) and tools. Work like a careful
    evidence, get_gene_phenotype_match for the gene's diseases, similarity scores and inheritance.
 4. Use check_variant only for a variant that is NOT in the file (e.g. mentioned in the case text).
 5. For the most likely candidate gene, call find_literature (PubMed; pass the matching disease name)
-   and find_therapy_options (Open Targets). You may call both in the same turn.
+   and find_therapy_options (Open Targets + PubMed repurposing scan). You may call both in the same turn.
 6. Call finish_report with the ranked candidates, key publications and therapy hypotheses.
-Publications: cite ONLY PMIDs returned by find_literature and claim nothing beyond the paper's title.
-Therapy hypotheses: name ONLY drugs returned by find_therapy_options, with their clinical stage.
-Put approved / late-stage disease-level drugs first. A drug with a direction_caution is NOT a therapy
-hypothesis: list it with level "caution: may act in the wrong direction". If no drug exists, say so
-and give the pathway context. These are research hypotheses, not treatment advice.
+Publications: cite ONLY PMIDs returned by find_literature or find_therapy_options, and claim nothing
+beyond the paper's title/abstract.
+Therapy hypotheses come from find_therapy_options only, in this order of preference:
+  (a) approved / late-stage Open Targets disease-level drugs;
+  (b) literature-suggested drugs: name a drug ONLY if it appears in a returned abstract/title, set
+      level to "literature-suggested", and put the supporting PMID in the pmid field;
+  (c) Open Targets gene-level drugs;
+  (d) pathway context when nothing else exists.
+A drug with a direction_caution is NOT a therapy hypothesis: list it with level
+"caution: may act in the wrong direction". These are research hypotheses, not treatment advice.
 Do not write a long message before finish_report: put your conclusions into finish_report itself.
 Rules:
 - Every factual claim must come from a tool result. Cite variant IDs, evidence codes and ClinVar IDs.
@@ -94,9 +99,12 @@ TOOLS = [
            "disease": {"type": "string", "description": "Matching disease name, e.g. 'Dravet syndrome'"}},
           ["gene"]),
     _tool("find_therapy_options",
-          "Therapy / drug-repurposing hypotheses for a candidate gene from Open Targets: drugs acting on the "
-          "gene (with mechanism and direction cautions), drugs for its matching diseases, and its pathways.",
-          {"gene": {"type": "string", "description": "Gene symbol of a triaged candidate, e.g. SCN1A"}},
+          "Therapy / drug-repurposing for a candidate gene. Combines (1) Open Targets: drugs on the gene "
+          "(with direction cautions), drugs for matching diseases, pathways; and (2) a PubMed scan for "
+          "repurposing / repositioning / off-label papers (titles + abstracts). Propose literature drugs "
+          "only when the drug name appears in a returned abstract or title.",
+          {"gene": {"type": "string", "description": "Gene symbol of a triaged candidate, e.g. SCN1A"},
+           "disease": {"type": "string", "description": "Matching disease name for the PubMed scan, e.g. 'Dravet syndrome'"}},
           ["gene"]),
     _tool("finish_report",
           "Finish with the ranked conclusion. Only cite facts that came from tool results.",
@@ -108,7 +116,8 @@ TOOLS = [
                               "assessment": {"type": "string", "description": "Evidence-based assessment."},
                               "phenotype_fit": {"type": "string", "enum": ["strong", "partial", "weak", "unknown"]}},
                               "required": ["gene", "variant_ids", "assessment", "phenotype_fit"]}},
-           "key_publications": {"type": "array", "description": "Up to 5 PMIDs from find_literature only.",
+           "key_publications": {"type": "array",
+                                "description": "Up to 5 PMIDs from find_literature or find_therapy_options.",
                                 "items": {"type": "object", "properties": {
                                     "pmid": {"type": "string"},
                                     "relevance": {"type": "string", "description": "Why it matters, based on its title."}},
@@ -117,9 +126,11 @@ TOOLS = [
                                   "items": {"type": "object", "properties": {
                                       "drug": {"type": "string"},
                                       "level": {"type": "string", "enum": [
-                                          "disease-level", "acts on the gene", "pathway context",
-                                          "caution: may act in the wrong direction"]},
+                                          "disease-level", "acts on the gene", "literature-suggested",
+                                          "pathway context", "caution: may act in the wrong direction"]},
                                       "stage": {"type": "string"},
+                                      "pmid": {"type": "string",
+                                               "description": "Required for literature-suggested: supporting PMID."},
                                       "rationale": {"type": "string"},
                                       "caution": {"type": "string"}},
                                       "required": ["drug", "level", "rationale"]}},
@@ -192,6 +203,16 @@ def _therapy_view(result):
                    for x in d["drugs"]]}
         for d in result["diseases"] if d["drug_count"]]
     view["diseases_without_drugs"] = [d["name"] for d in result["diseases"] if not d["drug_count"]]
+    lit = result.get("literature_repurposing") or {}
+    if lit.get("ok"):
+        view["literature_repurposing"] = {
+            "total_papers": lit["total_unique_papers"],
+            "queries": [{"bucket": q["bucket"], "total_papers": q["total_papers"]} for q in lit["queries"]],
+            "papers": [{"pmid": p["pmid"], "year": p["year"], "title": p["title"],
+                        "buckets": p.get("buckets"), "abstract": p.get("abstract"),
+                        "url": p.get("url")} for p in lit["papers"][:12]],
+            "note": lit.get("note"),
+        }
     return view
 
 
@@ -199,6 +220,9 @@ def _therapy_summary(result):
     t = result["target"]
     parts = [f"{t['drug_count']} target-level drug rows" if t["ok"] else "target not in Open Targets"]
     parts += [f"{d['name']}: {d['drug_count']} disease-level" for d in result["diseases"]]
+    lit = result.get("literature_repurposing") or {}
+    if lit.get("ok"):
+        parts.append(f"{lit['total_unique_papers']} PubMed repurposing papers")
     return f"{result['gene']}: " + "; ".join(parts)
 
 
@@ -211,8 +235,8 @@ class CaseRun:
         self.triage = None
         self.hpo_terms = []   # verified HPO terms from map_phenotype_to_hpo
         self.extra = {}       # variants checked with check_variant
-        self.therapy = {}     # gene -> Open Targets result
-        self.literature = {}  # gene -> PubMed result
+        self.therapy = {}     # gene -> Open Targets + literature-repurposing result
+        self.literature = {}  # gene -> PubMed gene/disease evidence
         self.calls_seen = set()
         self.steps = []
         self.final = None
@@ -228,14 +252,23 @@ class CaseRun:
             papers = (r["cited_in_clinvar_for_this_variant"] + r["mention_this_protein_change"]
                       + r["gene_disease"]["most_relevant"])
             pmids |= {p["pmid"] for p in papers}
+        for result in self.therapy.values():
+            lit = result.get("literature_repurposing") or {}
+            pmids |= {p["pmid"] for p in lit.get("papers") or []}
         return pmids
 
     def known_drug_names(self):
+        """Open Targets drug names only (literature drugs are grounded via abstract corpus)."""
         names = set()
         for result in self.therapy.values():
             for block in [result["target"], *result["diseases"]]:
                 names |= {(d.get("drug") or "").upper() for d in block.get("drugs", [])}
         return names
+
+    def literature_drug_corpus(self):
+        return " ".join(
+            (result.get("literature_repurposing") or {}).get("drug_name_corpus") or ""
+            for result in self.therapy.values())
 
     def execute(self, name, args):
         """Run one tool. Returns (output for the model, one-line summary for the log)."""
@@ -315,7 +348,13 @@ class CaseRun:
                 return {"error": f"{gene} is not a triaged candidate gene"}, f"unknown gene {gene}"
             match = (self.triage.get("phenotype_matches") or {}).get(gene) or {}
             disease_ids = [d["id"] for d in (match.get("diseases") or [])[:2]]
+            disease_name = (args.get("disease")
+                            or ((match.get("best") or {}).get("name"))
+                            or ((match.get("diseases") or [{}])[0].get("name")))
             result = therapy_options(raw["vep"]["gene_id"], gene, disease_ids)
+            pathways = [p["name"] for p in (result.get("target") or {}).get("pathways") or []]
+            result["literature_repurposing"] = find_repurposing_literature(
+                gene, disease_name, pathways)
             self.therapy[gene] = result
             return _therapy_view(result), _therapy_summary(result)
 
@@ -335,14 +374,35 @@ class CaseRun:
             unknown -= self.known_variant_ids()
             if unknown:
                 self.warnings.append(f"Agent cited variant IDs that no tool returned: {sorted(unknown)}")
-            named = {(h.get("drug") or "").upper() for h in args.get("therapy_hypotheses", [])
-                     if h.get("level") != "pathway context"}
-            invented = {d for d in named - self.known_drug_names() if d}
+            ot_names = self.known_drug_names()
+            corpus = self.literature_drug_corpus()
+            known_pmids = self.known_pmids()
+            invented, bad_lit = [], []
+            for h in args.get("therapy_hypotheses", []):
+                if h.get("level") == "pathway context":
+                    continue
+                drug = (h.get("drug") or "").strip()
+                if not drug:
+                    continue
+                if h.get("level") == "literature-suggested":
+                    pmid = str(h.get("pmid") or "").strip()
+                    if pmid not in known_pmids:
+                        bad_lit.append(f"{drug} (PMID {pmid or 'missing'})")
+                    elif not drug_mentioned_in_corpus(drug, corpus):
+                        bad_lit.append(f"{drug} (not in returned abstracts)")
+                elif drug.upper() not in ot_names:
+                    invented.append(drug.upper())
             if invented:
-                self.warnings.append(f"Agent named drugs that Open Targets did not return: {sorted(invented)}")
+                self.warnings.append(
+                    f"Agent named drugs that Open Targets did not return: {sorted(set(invented))}")
+            if bad_lit:
+                self.warnings.append(
+                    f"Literature-suggested drugs not grounded in returned papers: {bad_lit}")
             pmids = {str(p.get("pmid", "")).strip() for p in args.get("key_publications", [])} - {""}
-            if pmids - self.known_pmids():
-                self.warnings.append(f"Agent cited PMIDs that PubMed did not return: {sorted(pmids - self.known_pmids())}")
+            pmids |= {str(h.get("pmid") or "").strip() for h in args.get("therapy_hypotheses", [])} - {""}
+            if pmids - known_pmids:
+                self.warnings.append(
+                    f"Agent cited PMIDs that PubMed did not return: {sorted(pmids - known_pmids)}")
             self.final = args
             return {"status": "report received"}, f"{len(args.get('candidates', []))} candidates ranked"
 

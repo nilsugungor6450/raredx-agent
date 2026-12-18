@@ -11,6 +11,7 @@ by loss of function, inhibiting the gene further may be the wrong direction.
 API: https://api.platform.opentargets.org/api/v4/graphql  (schema checked: API 26.9;
 the old "knownDrugs" field is now "drugAndClinicalCandidates")
 """
+import re
 import sys
 
 from tools.http_cache import request_json
@@ -63,11 +64,23 @@ def _drug_row(row, gene_symbol=None):
     return entry
 
 
+_SALT_SUFFIX = re.compile(
+    r"\s+(HYDROCHLORIDE|HYDROBROMIDE|SODIUM|POTASSIUM|CALCIUM|MESYLATE|BESYLATE|"
+    r"TOSYLATE|TARTRATE|CITRATE|ACETATE|FUMARATE|MALEATE|SUCCINATE|PHOSPHATE|"
+    r"SULFATE|SULPHATE|CHLORIDE|BROMIDE)$", re.IGNORECASE)
+
+
+def _drug_key(name):
+    """Collapse salt forms so 'FENFLURAMINE' and 'FENFLURAMINE HYDROCHLORIDE' count once."""
+    return _SALT_SUFFIX.sub("", (name or "").strip()).upper()
+
+
 def _best_first(rows):
     seen, out = set(), []
     for r in sorted(rows, key=lambda r: STAGE_ORDER.get(r["stage"], 8)):
-        if r["drug"] not in seen:  # the same drug can appear once per trial/indication
-            seen.add(r["drug"])
+        key = _drug_key(r.get("drug"))
+        if key and key not in seen:  # same drug (or salt form) once per list
+            seen.add(key)
             out.append(r)
     return out[:MAX_DRUGS]
 

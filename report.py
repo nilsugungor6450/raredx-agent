@@ -68,11 +68,13 @@ def _literature_section(picks, literature):
 
 def _therapy_section(hypotheses, therapy):
     out = ["", "## Therapy and drug-repurposing hypotheses",
-           "> Research hypotheses from Open Targets, **not treatment advice**."]
+           "> Research hypotheses from Open Targets + PubMed repurposing scan, **not treatment advice**."]
     if hypotheses:
-        out += ["", "| Drug | Level | Stage | Rationale (agent) | Caution |", "|---|---|---|---|---|"]
+        out += ["", "| Drug | Level | Stage / PMID | Rationale (agent) | Caution |",
+                "|---|---|---|---|---|"]
         for h in hypotheses:
-            out.append(f"| {h.get('drug')} | {h.get('level')} | {h.get('stage', '-')} | "
+            stage = h.get("stage") or (f"PMID {h['pmid']}" if h.get("pmid") else "-")
+            out.append(f"| {h.get('drug')} | {h.get('level')} | {stage} | "
                        f"{(h.get('rationale') or '').replace('|', '/')} | {(h.get('caution') or '-').replace('|', '/')} |")
     for gene, result in therapy.items():
         t = result["target"]
@@ -91,6 +93,14 @@ def _therapy_section(hypotheses, therapy):
                 out += [f"- {_link(d['drug'], d['url'])} ({d['stage']}): {d['mechanism']}"
                         + (f" (targets {', '.join(d['drug_targets'])})" if d["drug_targets"] else "")
                         for d in dis["drugs"][:6]] or ["- none"]
+        lit = result.get("literature_repurposing") or {}
+        if lit.get("ok"):
+            out += ["", f"**{gene}, PubMed drug-repurposing scan** ({lit['total_unique_papers']} papers):"]
+            for p in lit.get("papers") or []:
+                buckets = ", ".join(p.get("buckets") or []) or "repurposing"
+                out.append(f"- {_paper(p)} [{buckets}]")
+                if p.get("abstract"):
+                    out.append(f"  - Abstract (excerpt): {p['abstract'][:320].rstrip()}…")
     return out
 
 
@@ -136,9 +146,10 @@ def build_report(run):
     u = run.usage
     out += ["", "## Sources and run details",
             "Ensembl VEP REST (GRCh38) · gnomAD v4 · ClinVar (NCBI E-utilities) · HPO / Monarch Initiative "
-            "(phenotype similarity, inheritance) · PubMed · Open Targets Platform (drugs, tractability, Reactome "
-            "pathways) · scoring: Tavtigian 2020 (PMID 32720330), Pejaver 2022 "
-            "(PMID 36413997), Richards 2015 (PMID 25741868); phenotype/inheritance points are our own heuristic.",
+            "(phenotype similarity, inheritance) · PubMed (gene/disease evidence + drug-repurposing abstracts) · "
+            "Open Targets Platform (drugs, tractability, Reactome pathways) · scoring: Tavtigian 2020 "
+            "(PMID 32720330), Pejaver 2022 (PMID 36413997), Richards 2015 (PMID 25741868); "
+            "phenotype/inheritance points are our own heuristic.",
             f"Model {u.get('model')} · {u['llm_calls']} LLM calls ({u['cached_calls']} from cache) · "
             f"{u['input_tokens']} input / {u['output_tokens']} output tokens · estimated cost ${u['cost_usd']:.4f}"]
     return "\n".join(out) + "\n"

@@ -8,6 +8,8 @@ sys.path.insert(0, str(ROOT))
 
 from agent import CaseRun, generic_file_name  # noqa: E402
 from scoring import category, rank_genes, score_variant  # noqa: E402
+from tools.opentargets import _best_first, _drug_key  # noqa: E402
+from tools.pubmed import drug_mentioned_in_corpus  # noqa: E402
 from tools.variants import normalize_variant_id  # noqa: E402
 from tools.vcf import parse_vcf_lines  # noqa: E402
 
@@ -109,12 +111,51 @@ class AgentGuards(unittest.TestCase):
         self.assertIn("123", joined)
         self.assertIsNotNone(run.final)
 
+    def test_literature_suggested_drug_must_appear_in_abstract(self):
+        run = CaseRun({"phenotype": "x", "variants_file": "patient.vcf"})
+        run.therapy["SCN1A"] = {
+            "target": {"ok": True, "drugs": []}, "diseases": [],
+            "literature_repurposing": {
+                "ok": True, "papers": [{"pmid": "999", "title": "Stiripentol for Dravet", "abstract": None}],
+                "drug_name_corpus": "stiripentol for dravet syndrome drug repurposing",
+            }}
+        run.execute("finish_report", {
+            "summary": "s", "limitations": "l", "candidates": [],
+            "therapy_hypotheses": [
+                {"drug": "Stiripentol", "level": "literature-suggested", "pmid": "999", "rationale": "r"},
+                {"drug": "Inventol", "level": "literature-suggested", "pmid": "999", "rationale": "r"},
+                {"drug": "Ghostol", "level": "literature-suggested", "pmid": "1", "rationale": "r"},
+            ],
+            "key_publications": []})
+        joined = " ".join(run.warnings)
+        self.assertIn("Inventol", joined)
+        self.assertIn("Ghostol", joined)
+        self.assertNotIn("Stiripentol (not in", joined)
+
     def test_duplicate_calls_are_not_rerun(self):
         run = CaseRun({"phenotype": "x", "variants_file": "patient.vcf"})
         first = run.execute_once("get_variant_evidence", {"variant_id": "1-1-A-G", "reason": "a"})
         again = run.execute_once("get_variant_evidence", {"variant_id": "1-1-A-G", "reason": "b"})
         self.assertIn("error", first[0])
         self.assertIn("Duplicate", again[0]["note"])
+
+
+class RepurposingHelpers(unittest.TestCase):
+    def test_drug_mentioned_in_corpus(self):
+        corpus = "fenfluramine hydrochloride reduced seizures in dravet syndrome"
+        self.assertTrue(drug_mentioned_in_corpus("Fenfluramine", corpus))
+        self.assertTrue(drug_mentioned_in_corpus("FENFLURAMINE HYDROCHLORIDE", corpus))
+        self.assertFalse(drug_mentioned_in_corpus("Inventol", corpus))
+        self.assertFalse(drug_mentioned_in_corpus("ab", corpus))
+
+    def test_salt_form_dedup(self):
+        self.assertEqual(_drug_key("FENFLURAMINE HYDROCHLORIDE"), "FENFLURAMINE")
+        rows = _best_first([
+            {"drug": "FENFLURAMINE HYDROCHLORIDE", "stage": "APPROVAL"},
+            {"drug": "FENFLURAMINE", "stage": "APPROVAL"},
+            {"drug": "STIRIPENTOL", "stage": "PHASE_3"},
+        ])
+        self.assertEqual([r["drug"] for r in rows], ["FENFLURAMINE HYDROCHLORIDE", "STIRIPENTOL"])
 
 
 class AppRenders(unittest.TestCase):

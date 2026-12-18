@@ -206,6 +206,14 @@ def show_run(data):
             ui.label("Open Targets drugs by clinical stage (faded: not named by the agent)", "pill")
             if not ui.drug_stages(run.therapy, chosen):
                 st.caption("Open Targets lists no drug for these genes or their diseases.")
+            lit_papers = [p for r in run.therapy.values()
+                          for p in ((r.get("literature_repurposing") or {}).get("papers") or [])]
+            if lit_papers:
+                ui.label(f"PubMed repurposing scan ({len(lit_papers)} papers)", "book")
+                for p in lit_papers[:8]:
+                    buckets = ", ".join(p.get("buckets") or [])
+                    st.markdown(f"- [PMID {p['pmid']}]({p.get('url')}) ({p.get('year')}, {buckets}): "
+                                f"{(p.get('title') or '').rstrip('.')}")
         st.markdown("\n".join(report._therapy_section((final or {}).get("therapy_hypotheses") or [],
                                                       run.therapy)))
     with tabs[4]:
@@ -397,8 +405,10 @@ compared with the patient's phenotype, and their inheritance is checked against 
 and records why for every call.
 
 **Evidence.** PubMed supplies the papers ClinVar submitters cited and the gene-disease literature.
-Open Targets supplies drugs for the gene and its disease, with a warning when a drug inhibits a gene
-whose loss of function causes the disease.
+For therapy, Open Targets lists drugs for the gene and its disease (with a warning when a drug
+inhibits a loss-of-function gene), and a separate PubMed scan pulls repurposing / repositioning /
+off-label papers with abstracts. A literature-suggested drug is accepted only if its name appears
+in a returned abstract or title.
 
 **Report.** Tables come straight from the tools. Only the interpretation is written by the model, and
 it is checked: variant IDs, HPO IDs, PMIDs and drug names that no tool returned are flagged.
