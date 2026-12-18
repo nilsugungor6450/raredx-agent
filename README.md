@@ -1,5 +1,4 @@
-**Live app:** [https://raredx-agent.streamlit.app](https://raredx-agent.streamlit.app)  
-Open the app, pick a case from **Demo library**, and run RareDx. No local files required.
+**Live app:** [https://raredx-agent.streamlit.app](https://raredx-agent.streamlit.app)
 
 # RareDx Agent
 
@@ -10,6 +9,18 @@ ACMG-inspired evidence, pulls literature and therapy hypotheses from public data
 that the model does not invent identifiers.
 
 > **Not a diagnosis.** Outputs must be reviewed by a qualified clinical geneticist.
+
+---
+
+## In the app (for demos)
+
+| Page / mode | What it is |
+|---|---|
+| **Demo library** (Analyze) | Three synthetic cases shipped in `demo_case/` (e.g. SCN1A, MECP2, BUB1B). Added so anyone can run RareDx in one click—no upload, no local files. |
+| **Compose a case** (Analyze) | Paste phenotype + attach your own VCF/HGVS (optional CNV / BAM). |
+| **Case library** | Browse **finished agent runs** saved as JSON in `library/` (and runs made on this server). Not input VCFs—already completed analyses you can reopen without waiting for the model. |
+
+These demos are **not** a blind evaluation set. They are known-answer walkthroughs for demos and UI smoke checks. A separate held-out case pack (if used for scoring) lives outside this public app so demo shortcuts and evaluation inputs stay distinct.
 
 ---
 
@@ -51,8 +62,8 @@ Not supported as callers: FASTQ, BAM-only analysis, PLINK, 23andMe dumps, automa
 | `pipeline.py` | Deterministic triage |
 | `scoring.py` | ACMG-inspired points + gene rank |
 | `tools/` | VEP, gnomAD, ClinVar, phenotype, PubMed, Open Targets, PanelApp, ClinicalTrials, BAM, CNV |
-| `demo_case/` | Three synthetic demos with known genes |
-| `library/` | Shared finished runs (git) |
+| `demo_case/` | Demo library inputs (synthetic known-gene cases for easy demos) |
+| `library/` | Case library: committed finished run JSONs (reopen without re-running) |
 | `tests/` | Offline unit tests |
 
 ---

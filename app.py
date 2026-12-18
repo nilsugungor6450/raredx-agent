@@ -23,7 +23,7 @@ RUNS = ROOT / "runs"         # runs made on this server (lost when a cloud app r
 UPLOADS = RUNS / "uploads"   # uploaded files, deleted right after the analysis
 PRIVATE = RUNS / "private"   # uploaded cases' results, one folder per browser session, never listed
 DEMO_CASES = sorted(ROOT.glob("demo_case/*/case.json"))
-MAX_RUNS_PER_SESSION = 3     # protects the API budget of a public deployment
+MAX_RUNS_PER_SESSION = 5     # protects the API budget of a public deployment
 MODELS = {"grok-4.7 (most capable)": "grok-4.7",
           "grok-4.20 non-reasoning (cheaper)": "grok-4.20-0309-non-reasoning"}
 SOURCES = [("Ensembl VEP", "annotation"), ("gnomAD v4", "frequency"), ("ClinVar", "significance"),
