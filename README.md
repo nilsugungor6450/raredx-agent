@@ -16,9 +16,9 @@ that the model does not invent identifiers.
 
 | Page / mode | What it is |
 |---|---|
-| **Demo library** (Analyze) | Three synthetic cases shipped in `demo_case/` (e.g. SCN1A, MECP2, BUB1B). Added so anyone can run RareDx in one click—no upload, no local files. |
-| **Compose a case** (Analyze) | Paste phenotype + attach your own VCF/HGVS (optional CNV / BAM). |
-| **Case library** | Browse **finished agent runs** saved as JSON in `library/` (and runs made on this server). Not input VCFs—already completed analyses you can reopen without waiting for the model. |
+| **Demo library** (Analyze, default) | Three synthetic cases in `demo_case/` (SCN1A, MECP2, BUB1B). Default start so demos and first-time users never hit an empty upload form. |
+| **Compose a case** (Analyze) | Your own phenotype + GRCh38 VCF/HGVS (optional CNV / BAM). The path a bioinformatics researcher uses on real files. |
+| **Case library** | Browse **finished agent runs** (`library/` + server runs). Reopen results without re-running the model. Uploads stay private and unlisted. |
 
 These demos are **not** a blind evaluation set. They are known-answer walkthroughs for demos and UI smoke checks. A separate held-out case pack (if used for scoring) lives outside this public app so demo shortcuts and evaluation inputs stay distinct.
 

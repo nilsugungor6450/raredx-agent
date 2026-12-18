@@ -150,6 +150,39 @@ def verdict(final, triage, usage):
     ui.verdict(top["gene"], top.get("phenotype_fit"), top.get("variant_ids", []), side)
 
 
+def at_a_glance(final, triage):
+    """Top evidence a researcher needs before opening the tabs."""
+    top = final["candidates"][0]
+    gene = top["gene"]
+    lines = []
+    g = next((x for x in (triage or {}).get("genes", []) if x["gene"] == gene), None)
+    if g:
+        for e in (g.get("gene_evidence") or [])[:2]:
+            lines.append(f"**{e['code']}** ({e['points']:+d}): {e['reason']}")
+        for v in g.get("variants") or []:
+            scored = sorted((e for e in v.get("evidence") or [] if e.get("points")),
+                            key=lambda e: -abs(e["points"]))
+            for e in scored[:3]:
+                lines.append(f"**{e['code']}** ({e['points']:+d}): {e['reason']}")
+            break
+    for p in (final.get("key_publications") or [])[:1]:
+        pmid = p.get("pmid")
+        if pmid:
+            lines.append(f"**PMID [{pmid}](https://pubmed.ncbi.nlm.nih.gov/{pmid}/)**: "
+                         f"{p.get('relevance') or 'cited by the agent'}")
+    for h in (final.get("therapy_hypotheses") or [])[:1]:
+        drug = h.get("drug")
+        if drug:
+            lines.append(f"**Therapy hypothesis:** {drug} ({h.get('level') or 'see Therapy tab'})")
+    if not lines:
+        return
+    with st.container(border=True):
+        ui.label("At a glance — why this gene", "target")
+        for line in lines[:6]:
+            st.markdown(f"- {line}")
+        st.caption("Full scoring, papers and trials are in the tabs below. Download the markdown report to keep.")
+
+
 def show_run(data):
     run = as_run(data)
     case, final, triage, usage = run.case, run.final, run.triage, run.usage
@@ -165,6 +198,7 @@ def show_run(data):
 
     if final and final.get("candidates"):
         verdict(final, triage, usage)
+        at_a_glance(final, triage)
         with st.container(border=True):
             ui.label("Agent interpretation", "chip")
             st.markdown(final.get("summary", ""))
@@ -283,11 +317,11 @@ def page_analyze():
     ui.hero(
         "Rare-disease genetics",
         "RareDx",
-        "Describe the patient, attach a VCF or HGVS list (and optionally BAM/CRAM, CNV BED). "
-        "The agent ranks Mendelian candidates with evidence you can audit.",
+        "Built for bioinformatics and clinical-genetics workflows: upload a case or start from a demo, "
+        "get a ranked shortlist with sources you can open, then download the report.",
     )
 
-    mode = st.radio("Case source", ["Compose a case", "Demo library"], horizontal=True,
+    mode = st.radio("Case source", ["Demo library", "Compose a case"], horizontal=True,
                     label_visibility="collapsed", key="case_source")
     used = st.session_state.get("runs_used", 0)
     case = None
@@ -295,6 +329,7 @@ def page_analyze():
     prompt = ""
 
     if mode == "Demo library":
+        st.caption("One-click demos for walkthroughs. Your own GRCh38 VCF belongs under Compose a case.")
         cases = {load_case(p)["title"]: p for p in DEMO_CASES}
         case = load_case(cases[st.selectbox("Demo case", list(cases))])
         case.pop("hpo_terms", None)
@@ -403,8 +438,8 @@ def page_analyze():
 
 def page_library():
     ui.page_header("Shared analyses", "Case library",
-                   "Curated runs live in the repository's library folder, so everyone with the link opens the "
-                   "same cases. Runs made on this server are listed too; uploaded cases never are.")
+                   "Reopen finished agent runs without waiting for the model again. Shared JSON lives in "
+                   "library/; server runs appear here too. Uploaded private cases are never listed.")
     shared_file = st.file_uploader("Open a run file someone shared with you (.json)", type=["json"])
     if shared_file:
         show_run(json.loads(shared_file.getvalue()))
@@ -534,6 +569,11 @@ PAGES = {"Analyze": page_analyze, "Case library": page_library, "Benchmark": pag
 with st.sidebar:
     ui.sidebar_brand()
     page = st.radio("Page", list(PAGES), label_visibility="collapsed")
+    st.divider()
+    st.markdown(
+        "**Quick path:** Analyze → Demo library → Run RareDx.  \n"
+        "Own data: Compose a case. Past runs: Case library."
+    )
     st.divider()
     ui.sidebar_sources(SOURCES)
     st.caption("Research support only. Not for clinical decisions.")
