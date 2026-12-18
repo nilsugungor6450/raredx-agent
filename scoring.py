@@ -35,6 +35,12 @@ REVEL_RULES = [  # (test, code, points)  Pejaver 2022, Table 2
 ]
 QUALIFYING_POINTS = 2  # a variant must reach this to count as a "hit" for the two-hit rule
 TWO_HIT_BONUS = 2
+# Phenotype and inheritance rules: our own heuristics (not from a publication), tuned to be
+# conservative. Similarity = Monarch semsim average score (ancestor information content).
+PHENOTYPE_MIN_SIMILARITY = 10.0  # below this the match is too weak to earn points
+PHENOTYPE_BEST_MARGIN = 1.0      # within 1.0 of the best candidate gene -> +4
+PHENOTYPE_NEAR_MARGIN = 2.5      # within 2.5 of the best candidate gene -> +2
+INHERITANCE_PENALTY = -3         # one heterozygous hit in a gene whose matching disease is recessive
 PROTEIN_CHANGE = re.compile(r"p\.\(?([A-Z][a-z]{2})(\d+)([A-Z][a-z]{2})\)?")  # missense only
 
 
@@ -157,6 +163,37 @@ def _note_spliceai(gnomad):
     return []
 
 
+def phenotype_evidence(matches):
+    """Turn tools.phenotype.match_gene results into phenotype points per gene.
+
+    The gene whose best disease matches the patient best gets +4, genes close behind +2.
+    Returns {gene: {"points", "reason", "source", "inheritance", "disease"}}.
+    """
+    best = {g: m["best"] for g, m in matches.items()
+            if m.get("ok") and m.get("best") and m["best"].get("similarity") is not None}
+    if not best:
+        return {}
+    top = max(b["similarity"] for b in best.values())
+    out = {}
+    for gene, b in best.items():
+        gap = top - b["similarity"]
+        if b["similarity"] < PHENOTYPE_MIN_SIMILARITY:
+            points, verdict = 0, "too weak to score"
+        elif gap <= PHENOTYPE_BEST_MARGIN:
+            points, verdict = 4, "best match among candidate genes"
+        elif gap <= PHENOTYPE_NEAR_MARGIN:
+            points, verdict = 2, "close to the best match"
+        else:
+            points, verdict = 0, "clearly weaker than the best match"
+        out[gene] = {
+            "points": points,
+            "reason": f"Patient phenotype vs {b['name']}: similarity {b['similarity']} "
+                      f"(best candidate {top}), {verdict}. Inheritance: {b['inheritance'] or 'not given'}.",
+            "source": b["url"], "inheritance": b["inheritance"], "disease": b["name"],
+        }
+    return out
+
+
 # --- public functions -------------------------------------------------------------
 def score_variant(vep, gnomad=None, clinvar=None, zygosity=None):
     """Score one variant from its tool results. Returns points, category and every reason."""
@@ -198,7 +235,8 @@ def rank_genes(scored_variants, phenotype=None):
         variants.sort(key=lambda v: -v["points"])
         hits = [v for v in variants if v["points"] >= QUALIFYING_POINTS]
         evidence = []
-        if any(v["zygosity"] in ("homozygous", "hemizygous") for v in hits) or len(hits) >= 2:
+        biallelic = any(v["zygosity"] in ("homozygous", "hemizygous") for v in hits) or len(hits) >= 2
+        if biallelic:
             evidence.append(_ev("two_hits", TWO_HIT_BONUS,
                                 f"{len(hits)} qualifying variant(s), homozygous/hemizygous or two different "
                                 "hits: fits a recessive or X-linked disease (phase of two hets not known).",
@@ -206,6 +244,14 @@ def rank_genes(scored_variants, phenotype=None):
         if gene in phenotype:
             p = phenotype[gene]
             evidence.append(_ev("phenotype_match", p["points"], p["reason"], p["source"]))
+            mode = (p.get("inheritance") or "").lower()
+            carrier_like = hits and not biallelic and (
+                mode == "autosomal recessive inheritance"
+                or (mode == "x-linked recessive inheritance" and all(v["zygosity"] == "heterozygous" for v in hits)))
+            if carrier_like:
+                evidence.append(_ev("inheritance_mismatch", INHERITANCE_PENALTY,
+                                    f"Only one heterozygous qualifying variant, but {p['disease']} is "
+                                    f"{p['inheritance'].lower()}: consistent with carrier status.", p["source"]))
         ranked.append({
             "gene": gene,
             "score": variants[0]["points"] + sum(e["points"] for e in evidence),

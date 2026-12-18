@@ -4,6 +4,33 @@
   "phenotype": "Sex: male. 3-year-old boy with severe prenatal-onset growth retardation, microcephaly, Dandy-Walker malformation and developmental delay. Karyotype of cultured lymphocytes shows mosaic variegated aneuploidy (multiple trisomies and monosomies in about 30% of cells) with premature chromatid separation.",
   "variants_file": "patient.vcf",
   "expected_gene": "BUB1B",
+  "hpo_terms": [
+    {
+      "id": "HP:0001511",
+      "name": "Intrauterine growth retardation",
+      "phrase": "intrauterine growth retardation"
+    },
+    {
+      "id": "HP:0000252",
+      "name": "Microcephaly",
+      "phrase": "microcephaly"
+    },
+    {
+      "id": "HP:0001305",
+      "name": "Dandy-Walker malformation",
+      "phrase": "Dandy-Walker malformation"
+    },
+    {
+      "id": "HP:0001263",
+      "name": "Global developmental delay",
+      "phrase": "global developmental delay"
+    },
+    {
+      "id": "HP:0200024",
+      "name": "Premature chromatid separation",
+      "phrase": "premature chromatid separation"
+    }
+  ],
   "provenance": {
     "note": "Synthetic case: shared background + spiked-in pathogenic variant(s). Not a patient.",
     "spiked_in": [

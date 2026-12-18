@@ -15,6 +15,7 @@ from pipeline import triage
 from scoring import score_variant
 from tools.clinvar import lookup_variant
 from tools.gnomad import get_frequency
+from tools.phenotype import map_phenotype, match_gene
 from tools.vcf import read_variants
 from tools.vep import annotate_variant
 
@@ -24,11 +25,14 @@ RUNS_DIR = Path(__file__).resolve().parent / "runs"
 
 SYSTEM_PROMPT = """You are RareDx, a research assistant for rare-disease variant interpretation.
 You get a patient case (phenotype + variant file) and tools. Work like a careful clinical geneticist:
-1. Call triage_variants first: it annotates, filters and scores the whole variant file.
-2. Inspect the strongest candidates with get_variant_evidence (usually 2-4 calls). Judge whether
-   each gene and its ClinVar conditions fit the patient's phenotype and the zygosity (inheritance).
-3. Use check_variant only for a variant that is NOT in the file (e.g. mentioned in the case text).
-4. Call finish_report once you can rank the candidates.
+1. Pick the 4-8 most specific clinical features from the phenotype text and call map_phenotype_to_hpo.
+   Keep only terms that really match; drop vague ones.
+2. Call triage_variants with those HPO IDs: it annotates, filters and scores the whole file, matches
+   each candidate gene's diseases to the phenotype, and checks inheritance against zygosity.
+3. Inspect the strongest candidates (usually 2-4 calls): get_variant_evidence for variant-level
+   evidence, get_gene_phenotype_match for the gene's diseases, similarity scores and inheritance.
+4. Use check_variant only for a variant that is NOT in the file (e.g. mentioned in the case text).
+5. Call finish_report once you can rank the candidates.
 Rules:
 - Every factual claim must come from a tool result. Cite variant IDs, evidence codes and ClinVar IDs.
   Never invent identifiers, frequencies, diseases or publications. If data is missing, say so.
@@ -48,10 +52,22 @@ def _tool(name, description, properties, required):
 
 
 TOOLS = [
+    _tool("map_phenotype_to_hpo",
+          "Map clinical feature phrases to verified Human Phenotype Ontology (HPO) terms.",
+          {"phrases": {"type": "array", "items": {"type": "string"},
+                       "description": "Short clinical features, e.g. ['microcephaly', 'febrile seizures']"}},
+          ["phrases"]),
     _tool("triage_variants",
           "Annotate every variant in the patient's file (Ensembl VEP), keep protein-affecting candidates, "
-          "add population frequency (gnomAD) and clinical significance (ClinVar), score them and rank genes.",
-          {}, []),
+          "add population frequency (gnomAD) and clinical significance (ClinVar), score them, match candidate "
+          "genes' diseases to the patient's HPO terms (Monarch) and rank genes.",
+          {"hpo_ids": {"type": "array", "items": {"type": "string"},
+                       "description": "Patient HPO IDs from map_phenotype_to_hpo, e.g. ['HP:0000252']"}},
+          ["hpo_ids"]),
+    _tool("get_gene_phenotype_match",
+          "A candidate gene's causal diseases (Monarch), each with mode of inheritance and phenotype "
+          "similarity to the patient. Use after triage_variants.",
+          {"gene": {"type": "string", "description": "Gene symbol, e.g. BUB1B"}}, ["gene"]),
     _tool("get_variant_evidence",
           "Full evidence for one candidate from the triage: every scoring reason with its source, "
           "frequency, in-silico scores, ClinVar classification and conditions.",
@@ -94,14 +110,14 @@ def _triage_view(result):
     for rank, g in enumerate(result["genes"][:TOP_GENES_SHOWN], start=1):
         genes.append({
             "rank": rank, "gene": g["gene"], "gene_score": g["score"],
-            "gene_evidence": [f"{e['code']} {e['points']:+d}" for e in g["gene_evidence"]],
+            "gene_evidence": [f"{e['code']} {e['points']:+d}: {e['reason']}" for e in g["gene_evidence"]],
             "variants": [{"variant_id": v["variant_id"], "hgvs": v["hgvs"], "protein": v["protein"],
                           "zygosity": v["zygosity"], "points": v["points"], "category": v["category"],
                           "evidence": _short_evidence(v),
                           "clinvar": _clinvar_line(result["raw"][v["variant_id"]]["clinvar"])}
                          for v in g["variants"][:3]],
         })
-    return {"counts": result["counts"], "warnings": result["warnings"],
+    return {"counts": result["counts"], "warnings": result["warnings"], "hpo_ids": result["hpo_ids"],
             "genes_with_candidates": len(result["genes"]), "top_genes": genes}
 
 
@@ -129,6 +145,7 @@ class CaseRun:
     def __init__(self, case):
         self.case = case
         self.triage = None
+        self.hpo_terms = []   # verified HPO terms from map_phenotype_to_hpo
         self.extra = {}       # variants checked with check_variant
         self.steps = []
         self.final = None
@@ -140,15 +157,38 @@ class CaseRun:
 
     def execute(self, name, args):
         """Run one tool. Returns (output for the model, one-line summary for the log)."""
+        if name == "map_phenotype_to_hpo":
+            mapped = map_phenotype(args.get("phrases", [])[:12])
+            self.hpo_terms = [m for m in mapped if m.get("id")]
+            view = [{"phrase": m["phrase"], "hpo_id": m.get("id"), "name": m.get("name"),
+                     "exact_match": m.get("exact_match"), "alternatives": m.get("alternatives", [])[:2]}
+                    for m in mapped]
+            return view, ", ".join(f"{m['id']} {m['name']}" for m in self.hpo_terms) or "no HPO terms found"
+
         if name == "triage_variants":
             parsed = read_variants(self.case["variants_file"])
             if not parsed["ok"]:
                 return {"error": parsed["error"]}, parsed["error"]
-            self.triage = triage(parsed)
+            hpo_ids = [h for h in args.get("hpo_ids", []) if str(h).startswith("HP:")]
+            self.triage = triage(parsed, hpo_ids)
             view = _triage_view(self.triage)
             top = ", ".join(f"{g['gene']} ({g['gene_score']})" for g in view["top_genes"][:3]) or "none"
             c = view["counts"]
-            return view, f"{c['variants_in_file']} variants, {c['candidates']} candidates; top genes: {top}"
+            return view, (f"{c['variants_in_file']} variants, {c['candidates']} candidates, "
+                          f"{len(hpo_ids)} HPO terms; top genes: {top}")
+
+        if name == "get_gene_phenotype_match":
+            gene = args.get("gene", "")
+            match = (self.triage or {}).get("phenotype_matches", {}).get(gene)
+            if match is None and self.triage and self.triage["hpo_ids"]:
+                match = match_gene(gene, self.triage["hpo_ids"])
+            if not match or not match.get("ok"):
+                error = (match or {}).get("error", "run triage_variants with HPO terms first")
+                return {"error": error}, error
+            best = match["best"]
+            return ({"gene": gene, "diseases": match["diseases"]},
+                    f"{gene}: best match {best['name']} (similarity {best['similarity']}, "
+                    f"{best['inheritance']})" if best else f"{gene}: no causal disease in Monarch")
 
         if name == "get_variant_evidence":
             vid = args.get("variant_id", "")

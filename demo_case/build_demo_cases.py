@@ -16,6 +16,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from tools.clinvar import TITLE_HGVS  # noqa: E402
 from tools.http_cache import request_json  # noqa: E402
+from tools.phenotype import map_phenotype  # noqa: E402
 from tools.vep import annotate_variants  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
@@ -37,6 +38,8 @@ CASES = {
                      "monosomies in about 30% of cells) with premature chromatid separation.",
         "spikes": [(6760, "0/1"), (6768, "0/1")],
         "expected_gene": "BUB1B",
+        "hpo_phrases": ["intrauterine growth retardation", "microcephaly", "Dandy-Walker malformation",
+                        "global developmental delay", "premature chromatid separation"],
     },
     "dravet_scn1a": {
         "title": "Girl with fever-triggered seizures and developmental plateau",
@@ -47,6 +50,8 @@ CASES = {
                      "EEG normal at onset, later generalized spike-wave discharges.",
         "spikes": [(4292082, "0/1")],
         "expected_gene": "SCN1A",
+        "hpo_phrases": ["febrile seizures", "focal hemiclonic seizure", "myoclonic seizure",
+                        "bilateral tonic-clonic seizure", "developmental stagnation", "ataxia"],
     },
     "rett_mecp2": {
         "title": "Girl with regression after normal early development",
@@ -56,6 +61,8 @@ CASES = {
                      "deceleration of head growth, gait apraxia and episodic hyperventilation.",
         "spikes": [(2505626, "0/1")],
         "expected_gene": "MECP2",
+        "hpo_phrases": ["developmental regression", "loss of purposeful hand use", "stereotypical hand wringing",
+                        "acquired microcephaly", "gait apraxia", "episodic hyperventilation", "loss of speech"],
     },
 }
 
@@ -126,9 +133,12 @@ def main():
         variants = background + spec["spikes"]
         rows = [(resolved[u]["variant_id"], gt, u) for u, gt in variants]
         write_vcf(folder / "patient.vcf", rows, spec["sex"])
+        hpo = [{"id": m["id"], "name": m["name"], "phrase": m["phrase"]}
+               for m in map_phenotype(spec["hpo_phrases"]) if m.get("id")]
         case = {"id": case_id, "title": spec["title"],
                 "phenotype": f"Sex: {spec['sex']}. {spec['phenotype']}",
                 "variants_file": "patient.vcf", "expected_gene": spec["expected_gene"],
+                "hpo_terms": hpo,
                 "provenance": {
                     "note": "Synthetic case: shared background + spiked-in pathogenic variant(s). Not a patient.",
                     "spiked_in": [{"clinvar": f"VCV{u:09d}", **resolved[u]} for u, _ in spec["spikes"]],

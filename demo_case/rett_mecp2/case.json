@@ -4,6 +4,43 @@
   "phenotype": "Sex: female. 3-year-old girl with normal development until 15 months, then regression: loss of purposeful hand use and of spoken words, stereotypic hand-wringing, deceleration of head growth, gait apraxia and episodic hyperventilation.",
   "variants_file": "patient.vcf",
   "expected_gene": "MECP2",
+  "hpo_terms": [
+    {
+      "id": "HP:0002376",
+      "name": "Developmental regression",
+      "phrase": "developmental regression"
+    },
+    {
+      "id": "HP:6001482",
+      "name": "Loss of acquired purposeful hand skills",
+      "phrase": "loss of purposeful hand use"
+    },
+    {
+      "id": "HP:0012171",
+      "name": "Stereotypical hand wringing",
+      "phrase": "stereotypical hand wringing"
+    },
+    {
+      "id": "HP:0005484",
+      "name": "Secondary microcephaly",
+      "phrase": "acquired microcephaly"
+    },
+    {
+      "id": "HP:0010521",
+      "name": "Gait apraxia",
+      "phrase": "gait apraxia"
+    },
+    {
+      "id": "HP:0004879",
+      "name": "Intermittent hyperventilation",
+      "phrase": "episodic hyperventilation"
+    },
+    {
+      "id": "HP:0002371",
+      "name": "Loss of speech",
+      "phrase": "loss of speech"
+    }
+  ],
   "provenance": {
     "note": "Synthetic case: shared background + spiked-in pathogenic variant(s). Not a patient.",
     "spiked_in": [

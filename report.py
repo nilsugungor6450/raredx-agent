@@ -48,6 +48,10 @@ def build_report(run):
     out = [f"# RareDx report: {case.get('title', case.get('id'))}", "", DISCLAIMER, "",
            "## Case", f"- **Phenotype:** {case['phenotype']}",
            f"- **Variant file:** {Path(case['variants_file']).name}"]
+    if run.hpo_terms:
+        terms = ", ".join(f"{_link(t['id'], 'https://hpo.jax.org/browse/term/' + t['id'])} {t['name']}"
+                          for t in run.hpo_terms)
+        out.append(f"- **HPO terms (mapped by the agent, verified via Monarch):** {terms}")
     if triage:
         c = triage["counts"]
         out.append(f"- **Variants:** {c['variants_in_file']} read, {c['annotated']} annotated, "
@@ -78,8 +82,9 @@ def build_report(run):
 
     u = run.usage
     out += ["", "## Sources and run details",
-            "Ensembl VEP REST (GRCh38) · gnomAD v4 · ClinVar (NCBI E-utilities) · scoring: Tavtigian 2020 "
-            "(PMID 32720330), Pejaver 2022 (PMID 36413997), Richards 2015 (PMID 25741868).",
+            "Ensembl VEP REST (GRCh38) · gnomAD v4 · ClinVar (NCBI E-utilities) · HPO / Monarch Initiative "
+            "(phenotype similarity, inheritance) · scoring: Tavtigian 2020 (PMID 32720330), Pejaver 2022 "
+            "(PMID 36413997), Richards 2015 (PMID 25741868); phenotype/inheritance points are our own heuristic.",
             f"Model {u.get('model')} · {u['llm_calls']} LLM calls ({u['cached_calls']} from cache) · "
             f"{u['input_tokens']} input / {u['output_tokens']} output tokens · estimated cost ${u['cost_usd']:.4f}"]
     return "\n".join(out) + "\n"

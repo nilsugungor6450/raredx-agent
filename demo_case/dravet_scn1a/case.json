@@ -4,6 +4,38 @@
   "phenotype": "Sex: female. 4-year-old girl. Prolonged febrile hemiclonic seizures from 6 months of age, later afebrile myoclonic and generalized tonic-clonic seizures triggered by fever and hot baths. Developmental plateau after age 2 and ataxic gait. EEG normal at onset, later generalized spike-wave discharges.",
   "variants_file": "patient.vcf",
   "expected_gene": "SCN1A",
+  "hpo_terms": [
+    {
+      "id": "HP:0002373",
+      "name": "Febrile seizure (within the age range of 3 months to 6 years)",
+      "phrase": "febrile seizures"
+    },
+    {
+      "id": "HP:0006813",
+      "name": "Focal hemiclonic seizure",
+      "phrase": "focal hemiclonic seizure"
+    },
+    {
+      "id": "HP:0032794",
+      "name": "Myoclonic seizure",
+      "phrase": "myoclonic seizure"
+    },
+    {
+      "id": "HP:0002069",
+      "name": "Bilateral tonic-clonic seizure",
+      "phrase": "bilateral tonic-clonic seizure"
+    },
+    {
+      "id": "HP:0007281",
+      "name": "Developmental stagnation",
+      "phrase": "developmental stagnation"
+    },
+    {
+      "id": "HP:0001251",
+      "name": "Ataxia",
+      "phrase": "ataxia"
+    }
+  ],
   "provenance": {
     "note": "Synthetic case: shared background + spiked-in pathogenic variant(s). Not a patient.",
     "spiked_in": [
