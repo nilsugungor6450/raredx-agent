@@ -1,0 +1,13 @@
+# Secrets and local environment: never commit
+.env
+.venv/
+
+# Disk cache of API responses (regenerated automatically)
+.cache/
+
+# Python
+__pycache__/
+*.pyc
+
+# macOS
+.DS_Store
