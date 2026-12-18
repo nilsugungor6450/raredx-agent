@@ -10,7 +10,7 @@ about. Only candidates go to gnomAD/ClinVar/Monarch, which keeps big files fast.
 from scoring import QUALIFYING_POINTS, phenotype_evidence, rank_genes, score_cnv, score_variant
 from tools.clinvar import lookup_variants
 from tools.cnv import annotate_cnvs
-from tools.gnomad import get_frequencies
+from tools.gnomad import get_frequencies, get_gene_constraints
 from tools.panelapp import panels_for_phenotype
 from tools.phenotype import match_genes
 from tools.vep import annotate_variants
@@ -42,13 +42,21 @@ def triage(parsed, hpo_ids=None, cnv_events=None, phenotype_text=None, hpo_names
     ids = [a["variant_id"] for _, a in candidates]
     gnomad = dict(zip(ids, get_frequencies(ids))) if ids else {}
     clinvar = dict(zip(ids, lookup_variants([a for _, a in candidates]))) if candidates else {}
+    gene_symbols = list(dict.fromkeys(a.get("gene_symbol") for _, a in candidates if a.get("gene_symbol")))
+    constraints = {}
+    if gene_symbols:
+        for sym, c in zip(gene_symbols, get_gene_constraints(gene_symbols)):
+            constraints[sym] = c
 
     scored, raw = [], {}
     for v, a in candidates:
         vid = a["variant_id"]
+        gene = a.get("gene_symbol")
         scored.append(score_variant(a, gnomad[vid], clinvar[vid], v["zygosity"],
-                                    segregation=v.get("segregation")))
-        raw[vid] = {"input": v, "vep": a, "gnomad": gnomad[vid], "clinvar": clinvar[vid]}
+                                    segregation=v.get("segregation"),
+                                    constraint=constraints.get(gene)))
+        raw[vid] = {"input": v, "vep": a, "gnomad": gnomad[vid], "clinvar": clinvar[vid],
+                    "constraint": constraints.get(gene)}
 
     cnv_annotated = []
     if cnv_events:

@@ -416,7 +416,8 @@ def _show(chart):
     st.altair_chart(chart, width="stretch", theme=None)
 
 
-SCORE_PARTS = {"two_hits": "Two hits", "PP4_heuristic": "Phenotype (heuristic)",
+SCORE_PARTS = {"two_hits": "Two hits", "two_hits_unphased": "Two hits (unphased)",
+               "PP4_heuristic": "Phenotype (heuristic)",
                "inheritance_heuristic": "Inheritance (heuristic)", "panel_prior": "PanelApp",
                "phenotype_match": "Phenotype (heuristic)",  # legacy runs
                "inheritance_mismatch": "Inheritance (heuristic)"}

@@ -129,6 +129,32 @@ class Scoring(unittest.TestCase):
         codes = {e["code"] for e in genes["CARRIER"]["gene_evidence"]}
         self.assertIn("PP4_heuristic", codes)
         self.assertIn("inheritance_heuristic", codes)
+        self.assertIn("two_hits_unphased", {e["code"] for e in genes["REC"]["gene_evidence"]})
+
+    def test_spliceai_pp3_bp4_and_skip_canonical_splice(self):
+        high = {"ok": True, "found": True, "af": 1e-5, "popmax_faf95": 1e-5,
+                "popmax_population": "nfe", "homozygotes": 0, "url": "g",
+                "in_silico": {"spliceai_ds_max": 0.85}}
+        low = {**high, "in_silico": {"spliceai_ds_max": 0.05}}
+        syn = score_variant(vep(["synonymous_variant"]), high, {"ok": True, "found": False})
+        self.assertIn("PP3_splice_Supporting", {e["code"] for e in syn["evidence"]})
+        benignish = score_variant(vep(["synonymous_variant"]), low, {"ok": True, "found": False})
+        self.assertIn("BP4_splice_Supporting", {e["code"] for e in benignish["evidence"]})
+        canon = score_variant(vep(["splice_donor_variant"]), high, {"ok": True, "found": False},
+                              constraint={"ok": True, "found": True, "lof_constrained": True,
+                                          "oe_lof_upper": 0.1, "pLI": 1.0, "url": "c"})
+        self.assertTrue(any(e["code"].startswith("PVS1") for e in canon["evidence"]))
+        self.assertNotIn("PP3_splice_Supporting", {e["code"] for e in canon["evidence"]})
+
+    def test_pvs1_downgrades_when_gene_not_constrained(self):
+        loose = {"ok": True, "found": True, "lof_constrained": False, "oe_lof_upper": 0.8,
+                 "pLI": 0.01, "url": "c"}
+        tight = {"ok": True, "found": True, "lof_constrained": True, "oe_lof_upper": 0.1,
+                 "pLI": 1.0, "url": "c"}
+        a = score_variant(vep(["stop_gained"]), ABSENT, {"ok": True, "found": False}, constraint=loose)
+        b = score_variant(vep(["stop_gained"]), ABSENT, {"ok": True, "found": False}, constraint=tight)
+        self.assertEqual([e["points"] for e in a["evidence"] if e["code"].startswith("PVS1")][0], 2)
+        self.assertEqual([e["points"] for e in b["evidence"] if e["code"].startswith("PVS1")][0], 4)
 
     def test_de_novo_adds_ps2(self):
         scored = score_variant(vep(["missense_variant"], "GENE1", "1-100-A-G"), ABSENT,

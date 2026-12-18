@@ -485,9 +485,12 @@ class CaseRun:
             vep = annotate_variant(args.get("variant", ""))
             if not vep["ok"]:
                 return {"error": vep["error"]}, vep["error"]
+            from tools.gnomad import get_gene_constraint
+            constraint = get_gene_constraint(vep["gene_symbol"]) if vep.get("gene_symbol") else None
             raw = {"vep": vep, "gnomad": get_frequency(vep["variant_id"]),
-                   "clinvar": lookup_variant(vep["variant_id"], vep.get("hgvs_refseq"))}
-            scored = score_variant(vep, raw["gnomad"], raw["clinvar"])
+                   "clinvar": lookup_variant(vep["variant_id"], vep.get("hgvs_refseq")),
+                   "constraint": constraint}
+            scored = score_variant(vep, raw["gnomad"], raw["clinvar"], constraint=constraint)
             self.extra[vep["variant_id"]] = (scored, raw)
             view = _evidence_view(scored, raw)
             return view, f"{view['gene']} {view['protein'] or view['hgvs']}: {view['points']} points, {view['category']}"

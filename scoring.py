@@ -15,10 +15,11 @@ extra signal (ACMG PP5/BP6 were retired). De novo / segregation points are appli
 only when a multi-sample trio VCF is provided.
 
 PVS1 uses a simplified ClinGen-style strength ladder (MANE preferred; last-exon /
-start_lost downgrades; never Very Strong without curated gene mechanism).
-Phenotype and inheritance gene-level points are RareDx heuristics (PP4_heuristic /
-inheritance_heuristic), not published ACMG codes. Predicted LoF uses a tighter
-BS1 allele-frequency threshold than missense/synonymous.
+start_lost / non-constrained gene downgrades; never Very Strong without curated
+gene mechanism). SpliceAI PP3/BP4 follow ClinGen SVI Supporting thresholds
+(≥0.2 / ≤0.1). Phenotype and inheritance gene-level points are RareDx heuristics
+(PP4_heuristic / inheritance_heuristic). Two heterozygous hits are coded
+two_hits_unphased. Predicted LoF uses a tighter BS1 AF threshold.
 """
 import re
 
@@ -41,11 +42,16 @@ REVEL_RULES = [  # (test, code, points)  Pejaver 2022, Table 2
     (lambda s: s <= 0.183, "BP4_Moderate", -2),
     (lambda s: s <= 0.290, "BP4_Supporting", -1),
 ]
+# ClinGen SVI Splicing Subgroup (PMID 37352813): PP3 at ≥0.2 and BP4 at ≤0.1, Supporting weight
+SPLICEAI_PP3 = 0.2
+SPLICEAI_BP4 = 0.1
 QUALIFYING_POINTS = 2  # a variant must reach this to count as a "hit" for the two-hit rule
 TWO_HIT_BONUS = 2
 DE_NOVO_POINTS = 4     # PS2 at Strong when both parents are callable non-carriers
 PANEL_PRIOR_POINTS = 2  # gene is on a PanelApp green/amber panel matched to the phenotype
 CNV_LOF_POINTS = 4      # deletion overlapping a gene (haploinsufficiency candidate)
+# gnomAD LoF constraint: oe_lof_upper < 0.35 (or pLI ≥ 0.9) ≈ intolerant
+OE_LOF_UPPER_CONSTRAINED = 0.35
 # Phenotype and inheritance rules: our own heuristics (not from a publication), tuned to be
 # conservative. Similarity = Monarch semsim average score (ancestor information content).
 PHENOTYPE_MIN_SIMILARITY = 10.0  # below this the match is too weak to earn points
@@ -83,11 +89,11 @@ def _exon_index(exon_field):
         return None, None
 
 
-def _pvs1_strength(vep, terms):
+def _pvs1_strength(vep, terms, constraint=None):
     """Simplified ClinGen-style PVS1 strength (never Very Strong without curated mechanism).
 
     Returns (code, points, reason). Downgrades for start_lost, likely NMD escape (last exon),
-    and annotation not on MANE Select.
+    annotation not on MANE Select, and genes that are not LoF-constrained in gnomAD.
     """
     lof_terms = sorted(terms & LOF)
     notes = [f"Predicted LoF ({', '.join(lof_terms)})"]
@@ -112,16 +118,35 @@ def _pvs1_strength(vep, terms):
         points = 2 if points >= 4 else 1
         notes.append("MANE/canonical not marked → conservative strength")
 
+    if constraint and constraint.get("ok") and constraint.get("found"):
+        oe_u = constraint.get("oe_lof_upper")
+        pli = constraint.get("pLI")
+        bits = []
+        if oe_u is not None:
+            bits.append(f"oe_lof_upper={oe_u:.2f}")
+        if pli is not None:
+            bits.append(f"pLI={pli:g}")
+        metric = ", ".join(bits) or "constraint metrics"
+        if constraint.get("lof_constrained"):
+            notes.append(f"gene LoF-constrained in gnomAD ({metric})")
+        else:
+            points = 2 if points >= 4 else 1
+            notes.append(f"gene not LoF-constrained in gnomAD ({metric}; "
+                         f"oe_lof_upper ≥ {OE_LOF_UPPER_CONSTRAINED} and pLI < 0.9) → downgraded")
+    elif constraint and constraint.get("ok") and not constraint.get("found"):
+        notes.append("gnomAD constraint unavailable for this gene")
+
     notes.append("not Very Strong: disease LoF mechanism and full ClinGen PVS1 tree not applied")
     code = {4: "PVS1_Strong", 2: "PVS1_Moderate", 1: "PVS1_Supporting"}.get(points, "PVS1_Supporting")
     return code, points, ". ".join(notes) + "."
 
 
-def _consequence_evidence(vep):
+def _consequence_evidence(vep, constraint=None):
     terms = set(vep.get("consequences") or [])
     if terms & LOF:
-        code, points, reason = _pvs1_strength(vep, terms)
-        return [_ev(code, points, reason, "Ensembl VEP (PVS1 heuristic)")]
+        code, points, reason = _pvs1_strength(vep, terms, constraint=constraint)
+        src = "Ensembl VEP + gnomAD constraint (PVS1 heuristic)" if constraint else "Ensembl VEP (PVS1 heuristic)"
+        return [_ev(code, points, reason, src)]
     if terms & LENGTH_CHANGE:
         return [_ev("PM4", 2, f"Protein length change ({', '.join(sorted(terms & LENGTH_CHANGE))}).",
                     "Ensembl VEP")]
@@ -212,13 +237,28 @@ def _clinvar_evidence(clinvar):
     return [_ev("ClinVar_other", 0, reason, clinvar["url"])]
 
 
-def _note_spliceai(gnomad):
-    """SpliceAI is shown for information only (its ClinGen thresholds were not verified)."""
+def _spliceai_evidence(vep, gnomad):
+    """ClinGen SVI splicing recommendations (PMID 37352813): PP3 ≥0.2, BP4 ≤0.1 at Supporting.
+
+    Skipped when canonical splice donor/acceptor already scored under PVS1 (no double-counting).
+    """
+    terms = set(vep.get("consequences") or [])
+    if terms & {"splice_donor_variant", "splice_acceptor_variant"}:
+        return []
     score = ((gnomad or {}).get("in_silico") or {}).get("spliceai_ds_max")
-    if score is not None and score >= 0.1:
-        return [_ev("note", 0, f"SpliceAI max delta score {score:.2f} (information only, not scored).",
-                    "gnomAD v4 (SpliceAI)")]
-    return []
+    if score is None:
+        return []
+    url = (gnomad or {}).get("url") or "gnomAD v4 (SpliceAI)"
+    if score >= SPLICEAI_PP3:
+        return [_ev("PP3_splice_Supporting", 1,
+                    f"SpliceAI max Δ score {score:.2f} ≥ {SPLICEAI_PP3} "
+                    f"(ClinGen SVI splicing: PP3 at Supporting).", url)]
+    if score <= SPLICEAI_BP4:
+        return [_ev("BP4_splice_Supporting", -1,
+                    f"SpliceAI max Δ score {score:.2f} ≤ {SPLICEAI_BP4} "
+                    f"(ClinGen SVI splicing: BP4 at Supporting).", url)]
+    return [_ev("note", 0, f"SpliceAI max Δ score {score:.2f} is indeterminate "
+                           f"({SPLICEAI_BP4} < score < {SPLICEAI_PP3}).", url)]
 
 
 def _segregation_evidence(segregation):
@@ -285,16 +325,16 @@ def phenotype_evidence(matches):
 
 
 # --- public functions -------------------------------------------------------------
-def score_variant(vep, gnomad=None, clinvar=None, zygosity=None, segregation=None):
+def score_variant(vep, gnomad=None, clinvar=None, zygosity=None, segregation=None, constraint=None):
     """Score one variant from its tool results. Returns points, category and every reason."""
     if not vep or not vep.get("ok"):
         return {"variant_id": (vep or {}).get("input"), "gene": None, "points": None,
                 "category": "Not scored", "zygosity": zygosity,
                 "evidence": [_ev("note", 0, f"VEP annotation failed: {(vep or {}).get('error')}", "Ensembl VEP")]}
 
-    evidence = (_consequence_evidence(vep) + _frequency_evidence(gnomad, vep)
-                + _in_silico_evidence(vep, gnomad)
-                + _same_residue_evidence(vep, clinvar) + _clinvar_evidence(clinvar) + _note_spliceai(gnomad)
+    evidence = (_consequence_evidence(vep, constraint=constraint) + _frequency_evidence(gnomad, vep)
+                + _in_silico_evidence(vep, gnomad) + _spliceai_evidence(vep, gnomad)
+                + _same_residue_evidence(vep, clinvar) + _clinvar_evidence(clinvar)
                 + _segregation_evidence(segregation))
     points = sum(e["points"] for e in evidence)
     return {
@@ -369,12 +409,20 @@ def rank_genes(scored_variants, phenotype=None, panel_genes=None):
         variants.sort(key=lambda v: -v["points"])
         hits = [v for v in variants if v["points"] >= QUALIFYING_POINTS]
         evidence = []
-        biallelic = any(v["zygosity"] in ("homozygous", "hemizygous") for v in hits) or len(hits) >= 2
-        if biallelic:
+        confirmed_biallelic = any(v["zygosity"] in ("homozygous", "hemizygous") for v in hits)
+        het_hits = [v for v in hits if v.get("zygosity") == "heterozygous"]
+        if confirmed_biallelic:
             evidence.append(_ev("two_hits", TWO_HIT_BONUS,
-                                f"{len(hits)} qualifying variant(s), homozygous/hemizygous or two different "
-                                "hits: fits a recessive or X-linked disease (phase of two hets not known).",
+                                f"{len(hits)} qualifying variant(s) with homozygous/hemizygous genotype: "
+                                "fits a recessive or X-linked disease model.",
                                 "VCF genotype"))
+        elif len(het_hits) >= 2:
+            evidence.append(_ev("two_hits_unphased", TWO_HIT_BONUS,
+                                f"{len(het_hits)} heterozygous qualifying variants in {gene}: "
+                                "counts toward a recessive model BUT phase is unknown (cis vs trans). "
+                                "Confirm in-trans (parental genotypes or long read) before relying on this.",
+                                "VCF genotype"))
+        biallelic = confirmed_biallelic or len(het_hits) >= 2
         if gene in phenotype:
             p = phenotype[gene]
             evidence.append(_ev("PP4_heuristic", p["points"], p["reason"], p["source"]))

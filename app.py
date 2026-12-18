@@ -157,8 +157,9 @@ def at_a_glance(final, triage):
     lines = []
     g = next((x for x in (triage or {}).get("genes", []) if x["gene"] == gene), None)
     if g:
-        for e in (g.get("gene_evidence") or [])[:2]:
-            lines.append(f"**{e['code']}** ({e['points']:+d}): {e['reason']}")
+        for e in (g.get("gene_evidence") or [])[:3]:
+            prefix = "⚠ " if e.get("code") == "two_hits_unphased" else ""
+            lines.append(f"{prefix}**{e['code']}** ({e['points']:+d}): {e['reason']}")
         for v in g.get("variants") or []:
             scored = sorted((e for e in v.get("evidence") or [] if e.get("points")),
                             key=lambda e: -abs(e["points"]))
@@ -548,19 +549,20 @@ it is checked: variant IDs, HPO IDs, PMIDs and drug names that no tool returned 
         st.markdown("""
 | Evidence | Points | Source |
 |---|---|---|
-| Predicted LoF (PVS1) | +4 / +2 / +1 | Ensembl VEP — Strong on MANE; Moderate if last-exon/NMD escape or start_lost; Supporting if non-MANE |
+| Predicted LoF (PVS1) | +4 / +2 / +1 | MANE + last-exon/`start_lost` rules; **downgrade if gene not LoF-constrained** (gnomAD oe_lof_upper / pLI) |
 | Absent or rare in gnomAD (PM2) | +1 | gnomAD v4 |
-| REVEL missense score (PP3 / BP4) | +4 to -4 | Pejaver 2022 |
+| REVEL missense (PP3 / BP4) | +4 to -4 | Pejaver 2022 |
+| SpliceAI (PP3 / BP4 splice) | +1 / -1 | ClinGen SVI ≥0.2 / ≤0.1 Supporting; skipped if canonical splice already has PVS1 |
 | Other pathogenic missense, same residue (PM5) | +2 | ClinVar |
-| ClinVar assertion, by review stars | ±1 / ±2 / ±4 | ClinVar (external signal, not ACMG PP5) |
-| Too common (BS1 / BA1) | -4 / -8 | gnomAD v4 — BS1 uses 0.1% for predicted LoF, 1% otherwise |
+| ClinVar assertion, by review stars | ±1 / ±2 / ±4 | External signal, not ACMG PP5 |
+| Too common (BS1 / BA1) | -4 / -8 | LoF uses tighter BS1 (0.1%) |
 | Healthy homozygotes (BS2) | -2 | gnomAD v4 |
-| Two qualifying hits in one gene | +2 | VCF genotype (phase often unknown) |
-| Phenotype match (`PP4_heuristic`) | +4 / +2 | Monarch similarity — RareDx heuristic, not ACMG PP4 |
-| Inheritance mismatch (`inheritance_heuristic`) | -3 | Carrier-like genotype vs recessive disease — RareDx heuristic |
+| Two hits (`two_hits` / `two_hits_unphased`) | +2 | Homo/hemi vs two hets — **unphased hets warn cis/trans unknown** |
+| Phenotype match (`PP4_heuristic`) | +4 / +2 | RareDx heuristic, not ACMG PP4 |
+| Inheritance mismatch (`inheritance_heuristic`) | -3 | RareDx heuristic |
 """)
-        st.caption("Phenotype and inheritance codes are RareDx research heuristics with explicit thresholds, "
-                   "not published ACMG criteria. PVS1 never reaches Very Strong without curated gene mechanism.")
+        st.caption("Phenotype and inheritance codes are RareDx research heuristics. PVS1 never reaches Very Strong "
+                   "without curated gene mechanism. SpliceAI follows ClinGen SVI Supporting weight (PMID 37352813).")
     st.info("Research-support tool: it ranks hypotheses for a specialist to examine. It does not make a "
             "diagnosis and does not give treatment advice.", icon=":material/info:")
 
