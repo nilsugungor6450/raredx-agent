@@ -347,8 +347,10 @@ def page_analyze():
         with right:
             ui.label("Genetic input", "dna")
             st.markdown(f"**`{vcf_name}`** — GRCh38 called variants (VCF)")
-            st.caption(f"{n_var} variants in file"
-                       + (f" · {parsed['skipped']}" if parsed.get("skipped") else ""))
+            skipped = {k: v for k, v in (parsed.get("skipped") or {}).items() if v}
+            skip_note = (" · skipped " + ", ".join(f"{v} {k.replace('_', ' ')}" for k, v in skipped.items())
+                         if skipped else "")
+            st.caption(f"{n_var} variants carried in the VCF{skip_note}")
             preview = parsed.get("variants") or []
             if preview:
                 st.dataframe(

@@ -486,11 +486,13 @@ def score_composition(genes, limit=8):
         return
     order = [t["gene"] for t in totals]
     y = alt.Y("gene:N", sort=order, title=None, axis=alt.Axis(labelFontWeight=600, labelColor=INK))
+    part_order = ["Best variant", "Two hits", "Two hits (unphased)", "Phenotype (heuristic)",
+                  "Inheritance (heuristic)", "PanelApp"]
+    part_colors = [TEAL, TEAL_LIGHT, AMBER, VIOLET, CORAL, BLUE]
     bars = alt.Chart(pd.DataFrame(rows)).mark_bar(height=18, cornerRadius=3).encode(
         x=alt.X("sum(points):Q", title="Points", axis=alt.Axis(format="d", tickMinStep=1)), y=y,
-        color=alt.Color("part:N", scale=alt.Scale(
-            domain=["Best variant", "Two hits", "Phenotype match", "Inheritance mismatch"],
-            range=[TEAL, TEAL_LIGHT, VIOLET, CORAL])),
+        color=alt.Color("part:N", scale=alt.Scale(domain=part_order, range=part_colors),
+                        legend=alt.Legend(title=None)),
         order=alt.Order("part:N"), tooltip=["gene", "part", "points"])
     labels = alt.Chart(pd.DataFrame(totals)).mark_text(align="left", dx=7, fontWeight=700, color=INK,
                                                        fontSize=12).encode(x="end:Q", y=y, text="score:Q")

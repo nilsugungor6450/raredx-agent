@@ -520,9 +520,10 @@ class CaseRun:
                     elif not drug_mentioned_in_corpus(drug, corpus):
                         bad_lit.append(f"{drug} (not in returned abstracts)")
                 elif level == "trial-suggested":
-                    nct = str(h.get("nct_id") or "").strip().upper()
+                    raw_nct = str(h.get("nct_id") or "").strip().upper().replace(" ", "")
+                    nct = raw_nct if raw_nct.startswith("NCT") else (f"NCT{raw_nct}" if raw_nct else "")
                     if nct not in ncts:
-                        bad_trial.append(f"{drug} (NCT {nct or 'missing'})")
+                        bad_trial.append(f"{drug} ({nct or 'NCT missing'})")
                     elif drug.upper() not in trial_drugs and not any(
                             drug.upper() in t for t in trial_drugs):
                         bad_trial.append(f"{drug} (not an intervention in returned trials)")
