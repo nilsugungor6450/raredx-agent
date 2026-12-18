@@ -19,7 +19,7 @@ that the model does not invent identifiers.
 | **Demo library** (Analyze, default) | Three synthetic cases in `demo_case/` (SCN1A, MECP2, BUB1B). One-click demos — no upload required. |
 | **Compose a case** (Analyze) | Your own phenotype + GRCh38 VCF/HGVS (optional CNV / BAM). The researcher path for real files. |
 | **Case library** | Finished agent runs (`library/` + server runs). Reopen without re-running. Uploads stay private. |
-| **Benchmark** | Where demo expected genes rank (from saved library runs). |
+| **Benchmark** | Scorecard for Demo library cases: did phenotype lift the planted gene, and did the agent pick it? Pick a case → open its saved run. |
 | **Method** | Clickable 5-step pipeline + evidence-code table (PVS1, SpliceAI, heuristics, …). |
 
 **Quick path for judges / first visit:** Analyze → Demo library → Run RareDx (up to **5 runs** per browser session).

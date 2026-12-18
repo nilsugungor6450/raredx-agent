@@ -330,12 +330,35 @@ def page_analyze():
     prompt = ""
 
     if mode == "Demo library":
-        st.caption("One-click demos for walkthroughs. Your own GRCh38 VCF belongs under Compose a case.")
+        st.caption("Ready-made cases with phenotype notes + a GRCh38 VCF already attached. "
+                   "Your own files go under Compose a case.")
         cases = {load_case(p)["title"]: p for p in DEMO_CASES}
         case = load_case(cases[st.selectbox("Demo case", list(cases))])
         case.pop("hpo_terms", None)
-        st.markdown(f"*{case['phenotype'][:280]}{'…' if len(case['phenotype']) > 280 else ''}*")
-        st.caption("Synthetic demo: a real ClinVar pathogenic variant among benign/carrier decoys.")
+        from tools.vcf import read_variants
+        parsed = read_variants(case["variants_file"], trio=case.get("trio"))
+        n_var = len(parsed.get("variants") or [])
+        vcf_name = Path(case["variants_file"]).name
+        ui.pills([("Phenotype notes", "teal"), (f"VCF · {n_var} variants", "violet"),
+                  ("GRCh38", "slate")])
+        left, right = st.columns([1.35, 1], gap="medium")
+        with left:
+            ui.card("Phenotype", case["phenotype"], "user")
+        with right:
+            ui.label("Genetic input", "dna")
+            st.markdown(f"**`{vcf_name}`** — GRCh38 called variants (VCF)")
+            st.caption(f"{n_var} variants in file"
+                       + (f" · {parsed['skipped']}" if parsed.get("skipped") else ""))
+            preview = parsed.get("variants") or []
+            if preview:
+                st.dataframe(
+                    [{"Variant": v.get("variant"), "Zygosity": v.get("zygosity") or "—"}
+                     for v in preview[:6]],
+                    hide_index=True, width="stretch")
+                if n_var > 6:
+                    st.caption(f"Showing 6 of {n_var}. Full file is used when you Run RareDx.")
+            st.caption("Synthetic demo: one real ClinVar pathogenic variant among benign + carrier decoys. "
+                       "Expected gene is held out from the agent.")
     else:
         ui.composer_banner(
             "Paste clinical notes below, or attach phenotype + variant files. "
@@ -477,41 +500,96 @@ def benchmark_rows():
         expected = case["expected_gene"]
         with_pheno = [g["gene"] for g in run["triage"]["genes"]]
         without = [g["gene"] for g in rank_genes(list(run["triage"]["scored"].values()))]
-        rows.append({"case": case["title"], "expected": expected, "top": top_gene(run),
-                     "with": with_pheno.index(expected) + 1 if expected in with_pheno else None,
-                     "without": without.index(expected) + 1 if expected in without else None,
-                     "steps": len(run.get("steps", [])), "model": run["usage"].get("model"),
-                     "cost": run["usage"].get("cost_usd", 0)})
+        rows.append({
+            "id": case["id"], "case": case["title"], "expected": expected, "top": top_gene(run),
+            "with": with_pheno.index(expected) + 1 if expected in with_pheno else None,
+            "without": without.index(expected) + 1 if expected in without else None,
+            "steps": len(run.get("steps", [])), "model": run["usage"].get("model"),
+            "cost": run["usage"].get("cost_usd", 0), "run": run,
+            "phenotype": case.get("phenotype", ""),
+        })
     return rows
 
 
 def page_benchmark():
-    ui.page_header("Evaluation", "Benchmark",
-                   "Each demo case hides one real pathogenic ClinVar variant among real benign variants and three "
-                   "real carrier variants in recessive genes. The carriers score as high as the true cause, so "
-                   "variant scoring alone cannot separate them: only phenotype and inheritance can.")
+    ui.page_header(
+        "Demo scorecard",
+        "Benchmark",
+        "Did phenotype + the agent find the planted disease gene in each Demo library case?",
+    )
+    st.markdown("""
+**What this page is:** a readout of **already finished** runs of the three Demo library cases
+(saved under `library/`). You do not start a new analysis here — use **Analyze → Demo library** for that.
+
+**What the test is:** each demo VCF mixes one real pathogenic variant with benign noise **and**
+three hard **carrier** decoys (pathogenic variants in PAH, CFTR, GJB2). Those carriers often score
+as high as the true gene on variant evidence alone. Only **phenotype + inheritance** should pull
+the right gene to the top — that is what the grey→teal chart shows.
+""")
+
     rows = benchmark_rows()
     if not rows:
-        st.info("No library runs found. Run `python evaluate.py --agent` and add the runs to `library/`.")
+        st.info("No finished demo runs in `library/` yet. Run a Demo library case on Analyze, or "
+                "pin a server run into the Case library.", icon=":material/info:")
         return
+
     correct = sum(r["top"] == r["expected"] for r in rows)
-    ui.stats([("target", f"{correct}/{len(rows)}", "True gene ranked first by the agent"),
-              ("route", f"{sum(r['steps'] for r in rows) / len(rows):.1f}", "Agent steps per case"),
-              ("coin", f"${sum(r['cost'] for r in rows) / len(rows):.3f}", "Model cost per case")])
-    shift = [{"case": r["expected"], "without": r["without"], "with": r["with"]}
-             for r in rows if r["with"] and r["without"]]
+    ui.stats([("target", f"{correct}/{len(rows)}", "Agent picked the true gene first"),
+              ("route", f"{sum(r['steps'] for r in rows) / len(rows):.1f}", "Avg. agent steps"),
+              ("coin", f"${sum(r['cost'] for r in rows) / len(rows):.3f}", "Avg. model cost")])
+
+    st.markdown("#### Inspect one case")
+    st.caption("Choose a demo — see ranks, whether the agent was right, then open the saved run.")
+    labels = [r["case"] for r in rows]
+    picked = st.radio("Demo case", labels, horizontal=True, label_visibility="collapsed",
+                      key="benchmark_case")
+    r = next(x for x in rows if x["case"] == picked)
+    ok = r["top"] == r["expected"]
+    c1, c2, c3 = st.columns(3)
+    c1.metric("True gene (held out)", r["expected"])
+    c2.metric("Agent's #1 pick", r["top"] or "—", delta="correct" if ok else "miss",
+              delta_color="normal" if ok else "inverse")
+    c3.metric("Rank: variants only → + phenotype",
+              f"#{r['without'] or '?'} → #{r['with'] or '?'}")
+
+    if r["without"] and r["with"]:
+        if r["with"] < r["without"]:
+            st.success(f"Phenotype + inheritance moved **{r['expected']}** from rank "
+                       f"**{r['without']}** to **{r['with']}** — this is the point of the demo design.")
+        elif r["with"] == 1:
+            st.info(f"**{r['expected']}** was already #1 on variant scores; phenotype kept it there.")
+        else:
+            st.warning(f"**{r['expected']}** is still not #1 after phenotype (rank {r['with']}).")
+
+    with st.expander("Short phenotype used in this demo", expanded=False):
+        st.markdown(r["phenotype"][:600] + ("…" if len(r["phenotype"]) > 600 else ""))
+
+    if st.button("Show the finished run for this case", type="primary",
+                 icon=":material/description:", key="benchmark_open_run"):
+        st.session_state["benchmark_show_id"] = r["id"]
+    if st.session_state.get("benchmark_show_id") == r["id"]:
+        st.divider()
+        ui.label("Saved run", "check")
+        show_run(r["run"])
+
+    shift = [{"case": x["expected"], "without": x["without"], "with": x["with"]}
+             for x in rows if x["with"] and x["without"]]
     if shift:
+        st.markdown("#### All demos at a glance")
+        st.caption("Grey = rank of the true gene using variant scores only. "
+                   "Teal = after phenotype + inheritance. **1 is best** (left).")
         with st.container(border=True):
-            ui.label("Where the true gene ranks: variant scoring alone, then with phenotype and inheritance",
-                     "layers")
             ui.rank_shift(shift)
-    st.dataframe([{"Case": r["case"], "True gene": r["expected"], "Agent's first choice": r["top"],
-                   "Correct": "yes" if r["top"] == r["expected"] else "no",
-                   "Rank, variants only": r["without"], "Rank, with phenotype": r["with"],
-                   "Model": r["model"], "Cost": f"${r['cost']:.3f}"} for r in rows],
-                 hide_index=True, width="stretch")
-    st.caption("Both ranks are recomputed from the saved runs. Reproduce everything with "
-               "`python evaluate.py --agent`.")
+
+    with st.expander("Full table", expanded=False):
+        st.dataframe(
+            [{"Case": x["case"], "True gene": x["expected"], "Agent #1": x["top"],
+              "Correct": "yes" if x["top"] == x["expected"] else "no",
+              "Rank (variants only)": x["without"], "Rank (+ phenotype)": x["with"],
+              "Model": x["model"], "Cost": f"${x['cost']:.3f}"} for x in rows],
+            hide_index=True, width="stretch")
+        st.caption("Reproduce offline with `python evaluate.py` (triage) or "
+                   "`python evaluate.py --agent` (full agent).")
 
 
 def page_method():
