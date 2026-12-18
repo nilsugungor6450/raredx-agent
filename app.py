@@ -25,9 +25,9 @@ MODELS = {"grok-4.7 (most capable)": "grok-4.7",
 
 st.set_page_config(page_title="RareDx Agent", page_icon="🧬", layout="wide")
 
-# Streamlit Cloud: copy Secrets into environment variables, which llm.py reads.
+# Streamlit Cloud: copy Secrets into environment variables, which llm.py and tools/ncbi.py read.
 try:
-    for key in ("XAI_API_KEY", "XAI_BASE_URL", "XAI_MODEL"):
+    for key in ("XAI_API_KEY", "XAI_BASE_URL", "XAI_MODEL", "NCBI_API_KEY"):
         if key in st.secrets:
             os.environ.setdefault(key, str(st.secrets[key]))
 except Exception:  # no secrets.toml locally: .env is used instead
