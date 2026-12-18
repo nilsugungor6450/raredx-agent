@@ -57,6 +57,11 @@ def _clean(raw, variant, cached):
     t = _main_transcript(raw.get("transcript_consequences", []))
     rsids = [c["id"] for c in raw.get("colocated_variants", []) if c.get("id", "").startswith("rs")]
     uniprot = (t.get("swissprot") or [""])[0].split(".")[0]  # "O60566.231" -> "O60566"
+    # MANE Select ENST and NM transcripts are identical, so the c. notation carries over:
+    # "ENST00000287598.11:c.580C>T" -> "NM_001211.6:c.580C>T" (the notation ClinVar uses)
+    hgvs_refseq = None
+    if t.get("mane_select") and t.get("hgvsc"):
+        hgvs_refseq = f"{t['mane_select']}:{t['hgvsc'].split(':', 1)[1]}"
     return {
         "ok": True,
         "input": variant,
@@ -67,6 +72,7 @@ def _clean(raw, variant, cached):
         "transcript": t.get("transcript_id"),
         "mane_select": t.get("mane_select"),
         "hgvsc": t.get("hgvsc"),
+        "hgvs_refseq": hgvs_refseq,
         "hgvsp": t.get("hgvsp"),
         "consequences": t.get("consequence_terms") or [raw.get("most_severe_consequence")],
         "impact": t.get("impact"),

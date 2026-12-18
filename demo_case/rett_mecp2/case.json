@@ -1,0 +1,68 @@
+{
+  "id": "rett_mecp2",
+  "title": "Girl with regression after normal early development",
+  "phenotype": "Sex: female. 3-year-old girl with normal development until 15 months, then regression: loss of purposeful hand use and of spoken words, stereotypic hand-wringing, deceleration of head growth, gait apraxia and episodic hyperventilation.",
+  "variants_file": "patient.vcf",
+  "expected_gene": "MECP2",
+  "provenance": {
+    "note": "Synthetic case: shared background + spiked-in pathogenic variant(s). Not a patient.",
+    "spiked_in": [
+      {
+        "clinvar": "VCV002505626",
+        "variant_id": "X-154032240-C-T",
+        "gene": "MECP2",
+        "title": "NM_001110792.2(MECP2):c.380G>A (p.Arg127His)"
+      }
+    ],
+    "carriers_in_background": [
+      {
+        "clinvar": "VCV004818085",
+        "variant_id": "12-102843781-T-C",
+        "gene": "PAH",
+        "title": "NM_000277.3(PAH):c.1066-2A>G"
+      },
+      {
+        "clinvar": "VCV004811574",
+        "variant_id": "7-117591932-A-C",
+        "gene": "CFTR",
+        "title": "NM_000492.4(CFTR):c.1767-2A>C"
+      },
+      {
+        "clinvar": "VCV003721206",
+        "variant_id": "13-20189193-C-A",
+        "gene": "GJB2",
+        "title": "NM_004004.6(GJB2):c.389G>T (p.Gly130Val)"
+      }
+    ],
+    "benign_background_clinvar_ids": [
+      "VCV002446989",
+      "VCV001167295",
+      "VCV000925751",
+      "VCV003213526",
+      "VCV000188628",
+      "VCV000381518",
+      "VCV000226389",
+      "VCV001256312",
+      "VCV001169491",
+      "VCV002161449",
+      "VCV000215678",
+      "VCV000730660",
+      "VCV000165247",
+      "VCV003894649",
+      "VCV004787567",
+      "VCV002149619",
+      "VCV001287297",
+      "VCV002763269",
+      "VCV001292213",
+      "VCV003254527",
+      "VCV004684048",
+      "VCV004934660",
+      "VCV001545262",
+      "VCV001290884",
+      "VCV001284452",
+      "VCV002951536",
+      "VCV002918754",
+      "VCV003249871"
+    ]
+  }
+}

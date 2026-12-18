@@ -1,0 +1,245 @@
+"""Transparent, ACMG-inspired variant scoring and gene ranking.
+
+Every point comes with a written reason and the data source it came from.
+
+Point scale: Tavtigian et al. 2020 (PMID 32720330): supporting 1, moderate 2,
+strong 4, very strong 8; benign evidence counts negative. Categories from its
+Table 3: Pathogenic >= 10, Likely pathogenic 6..9, Uncertain 0..5,
+Likely benign -1..-6, Benign <= -7.
+REVEL thresholds (PP3/BP4): Pejaver et al. 2022 (PMID 36413997), Table 2.
+BA1 5% frequency: Richards et al. 2015 ACMG/AMP guideline (PMID 25741868).
+
+This is a research-support ranking, NOT a clinical ACMG classification:
+segregation, de novo status and functional data are not available here, and a
+ClinVar assertion is used as an extra signal (ACMG PP5/BP6 were retired).
+"""
+import re
+
+# --- rules, in one place so they can be shown in the UI -----------------------
+LOF = {"stop_gained", "frameshift_variant", "splice_donor_variant",
+       "splice_acceptor_variant", "start_lost", "transcript_ablation"}
+LENGTH_CHANGE = {"inframe_insertion", "inframe_deletion", "stop_lost", "protein_altering_variant"}
+
+RARE_AF = 1e-4         # PM2: absent from gnomAD, or allele frequency below this
+BS1_FAF = 0.01         # BS1: popmax FAF95 above this (generic rare-disease threshold)
+BA1_FAF = 0.05         # BA1: stand-alone benign
+BS2_HOMOZYGOTES = 5    # healthy homozygotes argue against a severe recessive disease
+
+REVEL_RULES = [  # (test, code, points)  Pejaver 2022, Table 2
+    (lambda s: s >= 0.932, "PP3_Strong", 4),
+    (lambda s: s >= 0.773, "PP3_Moderate", 2),
+    (lambda s: s >= 0.644, "PP3_Supporting", 1),
+    (lambda s: s <= 0.016, "BP4_Strong", -4),  # the table allows Very Strong at <= 0.003; capped here
+    (lambda s: s <= 0.183, "BP4_Moderate", -2),
+    (lambda s: s <= 0.290, "BP4_Supporting", -1),
+]
+QUALIFYING_POINTS = 2  # a variant must reach this to count as a "hit" for the two-hit rule
+TWO_HIT_BONUS = 2
+PROTEIN_CHANGE = re.compile(r"p\.\(?([A-Z][a-z]{2})(\d+)([A-Z][a-z]{2})\)?")  # missense only
+
+
+def _ev(code, points, reason, source):
+    return {"code": code, "points": points, "reason": reason, "source": source}
+
+
+def category(points):
+    if points >= 10:
+        return "Pathogenic"
+    if points >= 6:
+        return "Likely pathogenic"
+    if points >= 0:
+        return "Uncertain significance"
+    if points >= -6:
+        return "Likely benign"
+    return "Benign"
+
+
+# --- evidence from each data source ---------------------------------------------
+def _consequence_evidence(vep):
+    terms = set(vep.get("consequences") or [])
+    if terms & LOF:
+        return [_ev("PVS1_Strong", 4,
+                    f"Predicted loss of function ({', '.join(sorted(terms & LOF))}). Applied at Strong, "
+                    "not Very Strong: LoF disease mechanism and NMD escape were not checked.",
+                    "Ensembl VEP")]
+    if terms & LENGTH_CHANGE:
+        return [_ev("PM4", 2, f"Protein length change ({', '.join(sorted(terms & LENGTH_CHANGE))}).",
+                    "Ensembl VEP")]
+    return []
+
+
+def _frequency_evidence(gnomad):
+    if not gnomad or not gnomad.get("ok"):
+        return [_ev("note", 0, "gnomAD data unavailable: no frequency evidence applied.", "gnomAD")]
+    if not gnomad["found"]:
+        return [_ev("PM2_Supporting", 1, "Absent from gnomAD v4 (~800,000 individuals).", gnomad["url"])]
+
+    af, faf = gnomad.get("af") or 0.0, gnomad.get("popmax_faf95") or 0.0
+    homozygotes = gnomad.get("homozygotes") or 0
+    evidence = []
+    if faf > BA1_FAF:
+        evidence.append(_ev("BA1", -8, f"Common: popmax FAF95 {faf:.1%} ({gnomad['popmax_population']}) "
+                                       f"is above {BA1_FAF:.0%}.", gnomad["url"]))
+    elif faf > BS1_FAF:
+        evidence.append(_ev("BS1", -4, f"Too frequent for a rare disease: popmax FAF95 {faf:.2%} "
+                                       f"({gnomad['popmax_population']}) is above {BS1_FAF:.0%}.",
+                            gnomad["url"]))
+    elif max(af, faf) < RARE_AF:
+        evidence.append(_ev("PM2_Supporting", 1, f"Rare in gnomAD v4: allele frequency {af:.1e}.",
+                            gnomad["url"]))
+    if homozygotes >= BS2_HOMOZYGOTES:
+        evidence.append(_ev("BS2_Moderate", -2, f"{homozygotes} homozygous individuals in gnomAD: "
+                                                "argues against a severe recessive disease.", gnomad["url"]))
+    if gnomad.get("filters"):
+        evidence.append(_ev("note", 0, f"gnomAD quality flags {gnomad['filters']}: "
+                                       "frequency may be unreliable.", gnomad["url"]))
+    return evidence
+
+
+def _in_silico_evidence(vep, gnomad):
+    if "missense_variant" not in (vep.get("consequences") or []):
+        return []
+    scores = (gnomad or {}).get("in_silico") or {}
+    revel = scores.get("revel_max")
+    if revel is None:
+        return [_ev("note", 0, "Missense, but no REVEL score available: PP3/BP4 not applied.", "gnomAD v4")]
+    for test, code, points in REVEL_RULES:
+        if test(revel):
+            return [_ev(code, points, f"REVEL {revel:.3f} (thresholds: Pejaver 2022).", "gnomAD v4 (REVEL)")]
+    return [_ev("note", 0, f"REVEL {revel:.3f} is in the indeterminate range.", "gnomAD v4 (REVEL)")]
+
+
+def _same_residue_evidence(vep, clinvar):
+    """PM5: a different missense change at the same residue is pathogenic in ClinVar.
+    Both changes must be missense: a stop (Ter) at the same residue does not count."""
+    if "missense_variant" not in (vep.get("consequences") or []):
+        return []
+    ours = PROTEIN_CHANGE.search(vep.get("hgvsp") or "")
+    if not ours or not clinvar or not clinvar.get("ok"):
+        return []
+    for other in clinvar.get("nearby_pathogenic", []):
+        theirs = PROTEIN_CHANGE.search(other.get("title") or "")
+        if (theirs and theirs.group(3) != "Ter"
+                and theirs.group(2) == ours.group(2) and theirs.group(3) != ours.group(3)):
+            return [_ev("PM5", 2, f"Different missense change at the same residue is "
+                                  f"{other['classification']} in ClinVar ({other['clinvar_id']}: "
+                                  f"p.{''.join(theirs.groups())}).", other["url"])]
+    return []
+
+
+def _clinvar_evidence(clinvar):
+    if not clinvar or not clinvar.get("ok"):
+        return [_ev("note", 0, "ClinVar data unavailable.", "ClinVar")]
+    if not clinvar["found"]:
+        return []
+    label = clinvar["classification"] or "no classification"
+    stars = clinvar["stars"]
+    weight = {0: 1, 1: 2}.get(stars, 4)  # 0 stars -> 1 point, 1 star -> 2, 2+ stars -> 4
+    conditions = "; ".join(c["name"] for c in clinvar["conditions"]) or "not specified"
+    reason = (f"ClinVar {clinvar['clinvar_id']}: {label} ({stars} star(s), "
+              f"{clinvar['review_status']}). Conditions: {conditions}.")
+    text = label.lower()
+    if "conflicting" in text:
+        return [_ev("ClinVar_conflicting", 0, reason, clinvar["url"])]
+    if "pathogenic" in text:
+        return [_ev("ClinVar_pathogenic", weight, reason, clinvar["url"])]
+    if "benign" in text:
+        return [_ev("ClinVar_benign", -weight, reason, clinvar["url"])]
+    return [_ev("ClinVar_other", 0, reason, clinvar["url"])]
+
+
+def _note_spliceai(gnomad):
+    """SpliceAI is shown for information only (its ClinGen thresholds were not verified)."""
+    score = ((gnomad or {}).get("in_silico") or {}).get("spliceai_ds_max")
+    if score is not None and score >= 0.1:
+        return [_ev("note", 0, f"SpliceAI max delta score {score:.2f} (information only, not scored).",
+                    "gnomAD v4 (SpliceAI)")]
+    return []
+
+
+# --- public functions -------------------------------------------------------------
+def score_variant(vep, gnomad=None, clinvar=None, zygosity=None):
+    """Score one variant from its tool results. Returns points, category and every reason."""
+    if not vep or not vep.get("ok"):
+        return {"variant_id": (vep or {}).get("input"), "gene": None, "points": None,
+                "category": "Not scored", "zygosity": zygosity,
+                "evidence": [_ev("note", 0, f"VEP annotation failed: {(vep or {}).get('error')}", "Ensembl VEP")]}
+
+    evidence = (_consequence_evidence(vep) + _frequency_evidence(gnomad) + _in_silico_evidence(vep, gnomad)
+                + _same_residue_evidence(vep, clinvar) + _clinvar_evidence(clinvar) + _note_spliceai(gnomad))
+    points = sum(e["points"] for e in evidence)
+    return {
+        "variant_id": vep["variant_id"],
+        "gene": vep["gene_symbol"],
+        "hgvs": vep.get("hgvs_refseq") or vep.get("hgvsc"),
+        "protein": (vep.get("hgvsp") or "").split(":")[-1] or None,
+        "consequences": vep.get("consequences"),
+        "zygosity": zygosity,
+        "points": points,
+        "category": category(points),
+        "evidence": evidence,
+    }
+
+
+def rank_genes(scored_variants, phenotype=None):
+    """Group scored variants by gene and rank the genes.
+
+    gene score = best variant's points + two-hit bonus + phenotype points
+    phenotype: optional {gene: {"points": int, "reason": str, "source": str}} (added later).
+    """
+    phenotype = phenotype or {}
+    by_gene = {}
+    for v in scored_variants:
+        if v["gene"] and v["points"] is not None:
+            by_gene.setdefault(v["gene"], []).append(v)
+
+    ranked = []
+    for gene, variants in by_gene.items():
+        variants.sort(key=lambda v: -v["points"])
+        hits = [v for v in variants if v["points"] >= QUALIFYING_POINTS]
+        evidence = []
+        if any(v["zygosity"] in ("homozygous", "hemizygous") for v in hits) or len(hits) >= 2:
+            evidence.append(_ev("two_hits", TWO_HIT_BONUS,
+                                f"{len(hits)} qualifying variant(s), homozygous/hemizygous or two different "
+                                "hits: fits a recessive or X-linked disease (phase of two hets not known).",
+                                "VCF genotype"))
+        if gene in phenotype:
+            p = phenotype[gene]
+            evidence.append(_ev("phenotype_match", p["points"], p["reason"], p["source"]))
+        ranked.append({
+            "gene": gene,
+            "score": variants[0]["points"] + sum(e["points"] for e in evidence),
+            "best_variant": variants[0]["variant_id"],
+            "gene_evidence": evidence,
+            "variants": variants,
+        })
+    return sorted(ranked, key=lambda g: -g["score"])
+
+
+if __name__ == "__main__":
+    # python scoring.py tests/data/parser_test.vcf   (runs the tool chain, then scores)
+    import sys
+
+    from tools.clinvar import lookup_variants
+    from tools.gnomad import get_frequencies
+    from tools.vcf import read_variants
+    from tools.vep import annotate_variants
+
+    parsed = read_variants(sys.argv[1] if len(sys.argv) > 1 else "tests/data/parser_test.vcf")
+    if not parsed["ok"]:
+        sys.exit(parsed["error"])
+    vep = annotate_variants([v["variant"] for v in parsed["variants"]])
+    ok = [a for a in vep if a["ok"]]
+    gnomad = dict(zip([a["variant_id"] for a in ok], get_frequencies([a["variant_id"] for a in ok])))
+    clinvar = dict(zip([a["variant_id"] for a in ok], lookup_variants(ok)))
+    scored = [score_variant(a, gnomad.get(a.get("variant_id")), clinvar.get(a.get("variant_id")), v["zygosity"])
+              for a, v in zip(vep, parsed["variants"])]
+
+    for rank, g in enumerate(rank_genes(scored), start=1):
+        print(f"#{rank} {g['gene']}  gene score {g['score']}")
+        for e in g["gene_evidence"]:
+            print(f"   {e['points']:+d} {e['code']}: {e['reason']}")
+        for v in g["variants"]:
+            print(f"   {v['hgvs']}  {v['protein']}  {v['zygosity']}  ->  {v['points']} points, {v['category']}")
+            for e in v["evidence"]:
+                print(f"      {e['points']:+d} {e['code']}: {e['reason']}")
