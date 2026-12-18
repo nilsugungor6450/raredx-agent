@@ -10,8 +10,9 @@ REVEL thresholds (PP3/BP4): Pejaver et al. 2022 (PMID 36413997), Table 2.
 BA1 5% frequency: Richards et al. 2015 ACMG/AMP guideline (PMID 25741868).
 
 This is a research-support ranking, NOT a clinical ACMG classification:
-segregation, de novo status and functional data are not available here, and a
-ClinVar assertion is used as an extra signal (ACMG PP5/BP6 were retired).
+functional assays are not available here, and a ClinVar assertion is used as an
+extra signal (ACMG PP5/BP6 were retired). De novo / segregation points are applied
+only when a multi-sample trio VCF is provided.
 """
 import re
 
@@ -35,6 +36,9 @@ REVEL_RULES = [  # (test, code, points)  Pejaver 2022, Table 2
 ]
 QUALIFYING_POINTS = 2  # a variant must reach this to count as a "hit" for the two-hit rule
 TWO_HIT_BONUS = 2
+DE_NOVO_POINTS = 4     # PS2 at Strong when both parents are callable non-carriers
+PANEL_PRIOR_POINTS = 2  # gene is on a PanelApp green/amber panel matched to the phenotype
+CNV_LOF_POINTS = 4      # deletion overlapping a gene (haploinsufficiency candidate)
 # Phenotype and inheritance rules: our own heuristics (not from a publication), tuned to be
 # conservative. Similarity = Monarch semsim average score (ancestor information content).
 PHENOTYPE_MIN_SIMILARITY = 10.0  # below this the match is too weak to earn points
@@ -163,6 +167,34 @@ def _note_spliceai(gnomad):
     return []
 
 
+def _segregation_evidence(segregation):
+    """Trio segregation from a multi-sample VCF (see tools.vcf)."""
+    if not segregation:
+        return []
+    pattern = segregation.get("pattern")
+    mom, dad = segregation.get("mother_gt"), segregation.get("father_gt")
+    parents = f"mother {mom or 'no-call'}, father {dad or 'no-call'}"
+    if pattern == "de_novo":
+        return [_ev("PS2_Strong", DE_NOVO_POINTS,
+                    f"De novo in the proband ({parents}): both parents are callable non-carriers. "
+                    "Applied at Strong, not Very Strong: maternity/paternity were not confirmed "
+                    "with identity markers.",
+                    "VCF trio genotypes")]
+    if pattern in ("maternal", "paternal"):
+        side = "mother" if pattern == "maternal" else "father"
+        return [_ev("segregation_inherited", 0,
+                    f"Inherited from the {side} ({parents}). Informative for dominant vs recessive "
+                    "interpretation at the gene level; no variant points added.",
+                    "VCF trio genotypes")]
+    if pattern == "both_parents":
+        return [_ev("segregation_both_parents", 0,
+                    f"Both parents carry the allele ({parents}).",
+                    "VCF trio genotypes")]
+    return [_ev("segregation_unknown", 0,
+                f"Parental genotypes incomplete ({parents}): de novo not called.",
+                "VCF trio genotypes")]
+
+
 def phenotype_evidence(matches):
     """Turn tools.phenotype.match_gene results into phenotype points per gene.
 
@@ -195,7 +227,7 @@ def phenotype_evidence(matches):
 
 
 # --- public functions -------------------------------------------------------------
-def score_variant(vep, gnomad=None, clinvar=None, zygosity=None):
+def score_variant(vep, gnomad=None, clinvar=None, zygosity=None, segregation=None):
     """Score one variant from its tool results. Returns points, category and every reason."""
     if not vep or not vep.get("ok"):
         return {"variant_id": (vep or {}).get("input"), "gene": None, "points": None,
@@ -203,7 +235,8 @@ def score_variant(vep, gnomad=None, clinvar=None, zygosity=None):
                 "evidence": [_ev("note", 0, f"VEP annotation failed: {(vep or {}).get('error')}", "Ensembl VEP")]}
 
     evidence = (_consequence_evidence(vep) + _frequency_evidence(gnomad) + _in_silico_evidence(vep, gnomad)
-                + _same_residue_evidence(vep, clinvar) + _clinvar_evidence(clinvar) + _note_spliceai(gnomad))
+                + _same_residue_evidence(vep, clinvar) + _clinvar_evidence(clinvar) + _note_spliceai(gnomad)
+                + _segregation_evidence(segregation))
     points = sum(e["points"] for e in evidence)
     return {
         "variant_id": vep["variant_id"],
@@ -212,19 +245,61 @@ def score_variant(vep, gnomad=None, clinvar=None, zygosity=None):
         "protein": (vep.get("hgvsp") or "").split(":")[-1] or None,
         "consequences": vep.get("consequences"),
         "zygosity": zygosity,
+        "segregation": segregation,
         "points": points,
         "category": category(points),
         "evidence": evidence,
     }
 
 
-def rank_genes(scored_variants, phenotype=None):
+def score_cnv(event, genes):
+    """Score a pre-called CNV overlapping one or more genes. Returns one scored 'variant' per gene."""
+    scored = []
+    for gene in genes:
+        evidence = []
+        kind = (event.get("type") or "").upper()
+        region = f"{event.get('chrom')}:{event.get('start')}-{event.get('end')}"
+        if kind == "DEL":
+            evidence.append(_ev("CNV_LoF", CNV_LOF_POINTS,
+                                f"Deletion {region} overlaps {gene}: candidate loss of function "
+                                "(haploinsufficiency not confirmed; gnomAD SV frequency not checked).",
+                                event.get("source") or "CNV BED"))
+        elif kind == "DUP":
+            evidence.append(_ev("CNV_DUP", 0,
+                                f"Duplication {region} overlaps {gene}: dosage gain noted, not scored "
+                                "(pathogenicity depends on gene and breakpoints).",
+                                event.get("source") or "CNV BED"))
+        else:
+            evidence.append(_ev("CNV_other", 0, f"CNV {kind or 'unknown'} {region} overlaps {gene}.",
+                                event.get("source") or "CNV BED"))
+        points = sum(e["points"] for e in evidence)
+        scored.append({
+            "variant_id": event.get("id") or f"CNV-{region}-{gene}",
+            "gene": gene,
+            "hgvs": None,
+            "protein": None,
+            "consequences": [f"copy_number_{kind.lower() or 'variant'}"],
+            "zygosity": event.get("zygosity"),
+            "segregation": event.get("segregation"),
+            "points": points,
+            "category": category(points),
+            "evidence": evidence,
+            "cnv": event,
+        })
+    return scored
+
+
+def rank_genes(scored_variants, phenotype=None, panel_genes=None):
     """Group scored variants by gene and rank the genes.
 
-    gene score = best variant's points + two-hit bonus + phenotype points
-    phenotype: optional {gene: {"points": int, "reason": str, "source": str}} (added later).
+    gene score = best variant's points + two-hit bonus + phenotype points + panel prior
+    phenotype: optional {gene: {"points": int, "reason": str, "source": str}}
+    panel_genes: optional set/dict of gene symbols on a matched PanelApp panel.
     """
     phenotype = phenotype or {}
+    panel_genes = panel_genes or {}
+    if isinstance(panel_genes, (set, list, tuple)):
+        panel_genes = {g: {"panel": "PanelApp", "url": None} for g in panel_genes}
     by_gene = {}
     for v in scored_variants:
         if v["gene"] and v["points"] is not None:
@@ -252,6 +327,12 @@ def rank_genes(scored_variants, phenotype=None):
                 evidence.append(_ev("inheritance_mismatch", INHERITANCE_PENALTY,
                                     f"Only one heterozygous qualifying variant, but {p['disease']} is "
                                     f"{p['inheritance'].lower()}: consistent with carrier status.", p["source"]))
+        if gene in panel_genes:
+            info = panel_genes[gene]
+            evidence.append(_ev("panel_prior", PANEL_PRIOR_POINTS,
+                                f"{gene} is on PanelApp panel '{info.get('panel')}' "
+                                f"(confidence {info.get('confidence', 'green/amber')}) matched to the phenotype.",
+                                info.get("url") or "Genomics England PanelApp"))
         ranked.append({
             "gene": gene,
             "score": variants[0]["points"] + sum(e["points"] for e in evidence),

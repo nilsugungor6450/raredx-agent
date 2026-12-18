@@ -15,6 +15,8 @@ from pipeline import triage
 from scoring import score_variant
 from tools.clinvar import lookup_variant
 from tools.gnomad import get_frequency
+from tools.clinicaltrials import intervention_names, known_nct_ids, search_trials
+from tools.europepmc import repurposing_search as europepmc_repurposing
 from tools.opentargets import therapy_options
 from tools.phenotype import map_phenotype, match_gene
 from tools.pubmed import drug_mentioned_in_corpus, find_literature, find_repurposing_literature
@@ -42,12 +44,17 @@ Publications: cite ONLY PMIDs returned by find_literature or find_therapy_option
 beyond the paper's title/abstract.
 Therapy hypotheses come from find_therapy_options only, in this order of preference:
   (a) approved / late-stage Open Targets disease-level drugs;
-  (b) literature-suggested drugs: name a drug ONLY if it appears in a returned abstract/title, set
-      level to "literature-suggested", and put the supporting PMID in the pmid field;
-  (c) Open Targets gene-level drugs;
-  (d) pathway context when nothing else exists.
+  (b) literature-suggested: drug name MUST appear in a returned abstract/title; set level
+      "literature-suggested" and put the supporting PMID in pmid;
+  (c) trial-suggested: drug MUST be an intervention in a returned ClinicalTrials.gov study;
+      set level "trial-suggested" and put the NCT ID in nct_id;
+  (d) pathway-neighbor: drugs on Open Targets neighbor genes (same disease association);
+      set level "pathway-neighbor" and name the neighbor gene in the rationale;
+  (e) Open Targets gene-level drugs;
+  (f) pathway context when nothing else exists.
 A drug with a direction_caution is NOT a therapy hypothesis: list it with level
-"caution: may act in the wrong direction". These are research hypotheses, not treatment advice.
+"caution: may act in the wrong direction". Respect LoF vs GoF notes from the tool.
+These are research hypotheses, not treatment advice.
 Do not write a long message before finish_report: put your conclusions into finish_report itself.
 Rules:
 - Every factual claim must come from a tool result. Cite variant IDs, evidence codes and ClinVar IDs.
@@ -99,12 +106,12 @@ TOOLS = [
            "disease": {"type": "string", "description": "Matching disease name, e.g. 'Dravet syndrome'"}},
           ["gene"]),
     _tool("find_therapy_options",
-          "Therapy / drug-repurposing for a candidate gene. Combines (1) Open Targets: drugs on the gene "
-          "(with direction cautions), drugs for matching diseases, pathways; and (2) a PubMed scan for "
-          "repurposing / repositioning / off-label papers (titles + abstracts). Propose literature drugs "
-          "only when the drug name appears in a returned abstract or title.",
+          "Therapy / drug-repurposing for a candidate gene. Combines Open Targets (gene, disease, "
+          "neighbor-gene drugs; LoF/GoF direction), PubMed + Europe PMC repurposing abstracts, and "
+          "ClinicalTrials.gov interventional studies. Literature/trial drugs only when grounded in "
+          "returned text or NCT interventions.",
           {"gene": {"type": "string", "description": "Gene symbol of a triaged candidate, e.g. SCN1A"},
-           "disease": {"type": "string", "description": "Matching disease name for the PubMed scan, e.g. 'Dravet syndrome'"}},
+           "disease": {"type": "string", "description": "Matching disease name, e.g. 'Dravet syndrome'"}},
           ["gene"]),
     _tool("finish_report",
           "Finish with the ranked conclusion. Only cite facts that came from tool results.",
@@ -127,10 +134,13 @@ TOOLS = [
                                       "drug": {"type": "string"},
                                       "level": {"type": "string", "enum": [
                                           "disease-level", "acts on the gene", "literature-suggested",
-                                          "pathway context", "caution: may act in the wrong direction"]},
+                                          "trial-suggested", "pathway-neighbor", "pathway context",
+                                          "caution: may act in the wrong direction"]},
                                       "stage": {"type": "string"},
                                       "pmid": {"type": "string",
-                                               "description": "Required for literature-suggested: supporting PMID."},
+                                               "description": "Required for literature-suggested."},
+                                      "nct_id": {"type": "string",
+                                                 "description": "Required for trial-suggested (e.g. NCT01234567)."},
                                       "rationale": {"type": "string"},
                                       "caution": {"type": "string"}},
                                       "required": ["drug", "level", "rationale"]}},
@@ -188,12 +198,14 @@ def _evidence_view(scored, raw):
 
 def _therapy_view(result):
     t = result["target"]
-    view = {"gene": result["gene"], "note": result["note"]}
+    view = {"gene": result["gene"], "note": result["note"],
+            "disease_mechanism": result.get("disease_mechanism")}
     if t["ok"]:
         view["target_level"] = {
             "drug_rows": t["drug_count"], "tractable": t["tractable"],
             "pathways": [p["name"] for p in t["pathways"]],
-            "drugs": [{k: d.get(k) for k in ("drug", "stage", "mechanism", "indications", "direction_caution")
+            "drugs": [{k: d.get(k) for k in ("drug", "stage", "mechanism", "indications",
+                                             "direction_caution", "direction_note")
                        if d.get(k)} for d in t["drugs"]]}
     else:
         view["target_level"] = t["error"]
@@ -203,15 +215,35 @@ def _therapy_view(result):
                    for x in d["drugs"]]}
         for d in result["diseases"] if d["drug_count"]]
     view["diseases_without_drugs"] = [d["name"] for d in result["diseases"] if not d["drug_count"]]
+    neighbors = result.get("pathway_neighbors") or {}
+    if neighbors.get("ok") and neighbors.get("drugs"):
+        view["pathway_neighbors"] = {
+            "note": neighbors.get("note"),
+            "neighbors": [{"gene": n["gene"], "shared_disease": n.get("shared_disease"),
+                           "drugs": [d["drug"] for d in n["drugs"][:3]]}
+                          for n in neighbors.get("neighbors") or []],
+            "drugs": [{k: d.get(k) for k in ("drug", "stage", "mechanism", "neighbor_gene",
+                                             "shared_disease") if d.get(k)}
+                      for d in neighbors.get("drugs") or []],
+        }
     lit = result.get("literature_repurposing") or {}
     if lit.get("ok"):
         view["literature_repurposing"] = {
-            "total_papers": lit["total_unique_papers"],
-            "queries": [{"bucket": q["bucket"], "total_papers": q["total_papers"]} for q in lit["queries"]],
-            "papers": [{"pmid": p["pmid"], "year": p["year"], "title": p["title"],
+            "total_papers": lit.get("total_unique_papers") or len(lit.get("papers") or []),
+            "papers": [{"pmid": p["pmid"], "year": p.get("year"), "title": p["title"],
                         "buckets": p.get("buckets"), "abstract": p.get("abstract"),
-                        "url": p.get("url")} for p in lit["papers"][:12]],
+                        "url": p.get("url")} for p in lit.get("papers") or []],
             "note": lit.get("note"),
+        }
+    trials = result.get("clinical_trials") or {}
+    if trials.get("ok"):
+        view["clinical_trials"] = {
+            "total_count": trials.get("total_count"),
+            "studies": [{"nct_id": s["nct_id"], "title": s["title"], "phases": s.get("phases"),
+                         "status": s.get("status"),
+                         "interventions": [i["name"] for i in s.get("interventions") or []]}
+                        for s in trials.get("studies") or []],
+            "note": trials.get("note"),
         }
     return view
 
@@ -222,7 +254,17 @@ def _therapy_summary(result):
     parts += [f"{d['name']}: {d['drug_count']} disease-level" for d in result["diseases"]]
     lit = result.get("literature_repurposing") or {}
     if lit.get("ok"):
-        parts.append(f"{lit['total_unique_papers']} PubMed repurposing papers")
+        n = lit.get("total_unique_papers") or len(lit.get("papers") or [])
+        parts.append(f"{n} repurposing papers")
+    trials = result.get("clinical_trials") or {}
+    if trials.get("ok"):
+        parts.append(f"{len(trials.get('studies') or [])} clinical trials")
+    neighbors = result.get("pathway_neighbors") or {}
+    if neighbors.get("drugs"):
+        parts.append(f"{len(neighbors['drugs'])} neighbor-gene drugs")
+    mech = result.get("disease_mechanism")
+    if mech:
+        parts.append(f"mechanism={mech}")
     return f"{result['gene']}: " + "; ".join(parts)
 
 
@@ -258,17 +300,32 @@ class CaseRun:
         return pmids
 
     def known_drug_names(self):
-        """Open Targets drug names only (literature drugs are grounded via abstract corpus)."""
+        """Open Targets + pathway-neighbor drug names (literature/trials grounded separately)."""
         names = set()
         for result in self.therapy.values():
             for block in [result["target"], *result["diseases"]]:
                 names |= {(d.get("drug") or "").upper() for d in block.get("drugs", [])}
+            for d in (result.get("pathway_neighbors") or {}).get("drugs") or []:
+                if d.get("drug"):
+                    names.add(d["drug"].upper())
         return names
 
     def literature_drug_corpus(self):
         return " ".join(
             (result.get("literature_repurposing") or {}).get("drug_name_corpus") or ""
             for result in self.therapy.values())
+
+    def known_ncts(self):
+        ids = set()
+        for result in self.therapy.values():
+            ids |= known_nct_ids(result.get("clinical_trials"))
+        return ids
+
+    def trial_drug_names(self):
+        names = set()
+        for result in self.therapy.values():
+            names |= intervention_names(result.get("clinical_trials"))
+        return names
 
     def execute(self, name, args):
         """Run one tool. Returns (output for the model, one-line summary for the log)."""
@@ -283,7 +340,7 @@ class CaseRun:
             return view, ", ".join(f"{m['id']} {m['name']}" for m in found) or "no HPO terms found"
 
         if name == "triage_variants":
-            parsed = read_variants(self.case["variants_file"])
+            parsed = read_variants(self.case["variants_file"], trio=self.case.get("trio"))
             if not parsed["ok"]:
                 return {"error": parsed["error"]}, parsed["error"]
             verified = {t["id"] for t in self.hpo_terms}
@@ -292,13 +349,39 @@ class CaseRun:
             rejected = [h for h in requested if h not in verified]
             if rejected:
                 self.warnings.append(f"Rejected HPO IDs not returned by map_phenotype_to_hpo: {rejected}")
-            self.triage = triage(parsed, hpo_ids)
+            cnv_events = None
+            if self.case.get("cnv_file"):
+                from tools.cnv import read_cnv
+                cnv_parsed = read_cnv(self.case["cnv_file"])
+                if cnv_parsed.get("ok"):
+                    cnv_events = cnv_parsed["events"]
+                else:
+                    self.warnings.append(cnv_parsed.get("error", "cnv file unreadable"))
+            self.triage = triage(
+                parsed, hpo_ids, cnv_events=cnv_events,
+                phenotype_text=self.case.get("phenotype"),
+                hpo_names=[t.get("name") for t in self.hpo_terms if t.get("name")])
             view = _triage_view(self.triage)
             if rejected:
                 view["rejected_hpo_ids"] = f"{rejected}: not returned by map_phenotype_to_hpo, ignored"
+            if self.triage.get("panelapp", {}).get("panels"):
+                view["panelapp"] = {
+                    "panels": [{"name": p["name"], "n_genes": p.get("n_kept")}
+                               for p in self.triage["panelapp"]["panels"]],
+                    "candidate_genes_on_panel": sorted(
+                        {g["gene"] for g in view["top_genes"]
+                         if g["gene"] in (self.triage["panelapp"].get("genes") or {})}),
+                }
+            if self.triage.get("cnv"):
+                view["cnv"] = [{"id": e.get("id"), "type": e.get("type"),
+                                "region": f"{e['chrom']}:{e['start']}-{e['end']}",
+                                "genes": e.get("genes")} for e in self.triage["cnv"]]
+            if self.triage.get("trio"):
+                view["trio"] = self.triage["trio"]
             top = ", ".join(f"{g['gene']} ({g['gene_score']})" for g in view["top_genes"][:3]) or "none"
             c = view["counts"]
             return view, (f"{c['variants_in_file']} variants, {c['candidates']} candidates, "
+                          f"{c.get('cnv_events', 0)} CNVs, {c.get('panel_genes', 0)} panel genes, "
                           f"{len(hpo_ids)} HPO terms; top genes: {top}")
 
         if name == "get_gene_phenotype_match":
@@ -322,7 +405,20 @@ class CaseRun:
                 source = self.extra.get(vid)
             if not source:
                 return {"error": f"{vid} is not a triaged candidate"}, f"unknown variant {vid}"
-            view = _evidence_view(*source)
+            scored, raw = source
+            if raw.get("cnv") and not raw.get("vep"):
+                view = {
+                    "variant_id": scored["variant_id"], "gene": scored["gene"],
+                    "hgvs": None, "protein": None, "consequences": scored.get("consequences"),
+                    "zygosity": scored.get("zygosity"), "points": scored["points"],
+                    "category": scored["category"],
+                    "evidence": [f"{e['code']} {e['points']:+d}: {e['reason']}" for e in scored["evidence"]],
+                    "cnv": {"type": raw["cnv"].get("type"),
+                            "region": f"{raw['cnv'].get('chrom')}:{raw['cnv'].get('start')}-{raw['cnv'].get('end')}",
+                            "genes": raw["cnv"].get("genes")},
+                }
+                return view, f"{view['gene']} CNV: {view['points']} points, {view['category']}"
+            view = _evidence_view(scored, raw)
             return view, f"{view['gene']} {view['protein'] or view['hgvs']}: {view['points']} points, {view['category']}"
 
         if name == "find_literature":
@@ -342,19 +438,43 @@ class CaseRun:
 
         if name == "find_therapy_options":
             gene = args.get("gene", "")
-            raw = next((r for r in (self.triage or {}).get("raw", {}).values() if r["vep"]["gene_symbol"] == gene),
-                       None)
-            if not raw:
+            # Prefer an SNV with VEP; fall back to any scored gene entry (e.g. CNV-only)
+            raw = next((r for r in (self.triage or {}).get("raw", {}).values()
+                        if (r.get("vep") or {}).get("gene_symbol") == gene), None)
+            scored = next((s for s in (self.triage or {}).get("scored", {}).values()
+                           if s.get("gene") == gene), None)
+            if not raw and not scored:
                 return {"error": f"{gene} is not a triaged candidate gene"}, f"unknown gene {gene}"
             match = (self.triage.get("phenotype_matches") or {}).get(gene) or {}
             disease_ids = [d["id"] for d in (match.get("diseases") or [])[:2]]
             disease_name = (args.get("disease")
                             or ((match.get("best") or {}).get("name"))
                             or ((match.get("diseases") or [{}])[0].get("name")))
-            result = therapy_options(raw["vep"]["gene_id"], gene, disease_ids)
+            ensembl = (raw.get("vep") or {}).get("gene_id") if raw else None
+            consequences = (scored or {}).get("consequences") or (raw.get("vep") or {}).get("consequences")
+            clinvar = (raw.get("clinvar") or {}) if raw else {}
+            clinvar_text = " ".join(
+                [clinvar.get("classification") or ""]
+                + [c.get("name") or "" for c in clinvar.get("conditions") or []])
+            if not ensembl:
+                return {"error": f"no Ensembl gene ID for {gene} (CNV-only without VEP)"}, f"no gene_id for {gene}"
+            result = therapy_options(ensembl, gene, disease_ids,
+                                     consequences=consequences, clinvar_text=clinvar_text)
             pathways = [p["name"] for p in (result.get("target") or {}).get("pathways") or []]
-            result["literature_repurposing"] = find_repurposing_literature(
-                gene, disease_name, pathways)
+            pubmed_lit = find_repurposing_literature(gene, disease_name, pathways)
+            epmc = europepmc_repurposing(gene, disease_name)
+            # Merge Europe PMC papers into the literature corpus (PMID-deduped)
+            if epmc.get("ok") and epmc.get("papers"):
+                seen = {p["pmid"] for p in pubmed_lit.get("papers") or []}
+                for p in epmc["papers"]:
+                    if p.get("pmid") and p["pmid"] not in seen:
+                        pubmed_lit.setdefault("papers", []).append({**p, "buckets": ["europepmc"]})
+                        seen.add(p["pmid"])
+                pubmed_lit["drug_name_corpus"] = (
+                    (pubmed_lit.get("drug_name_corpus") or "") + " " + (epmc.get("drug_name_corpus") or ""))
+                pubmed_lit["total_unique_papers"] = len(pubmed_lit.get("papers") or [])
+            result["literature_repurposing"] = pubmed_lit
+            result["clinical_trials"] = search_trials(gene, disease_name)
             self.therapy[gene] = result
             return _therapy_view(result), _therapy_summary(result)
 
@@ -377,19 +497,29 @@ class CaseRun:
             ot_names = self.known_drug_names()
             corpus = self.literature_drug_corpus()
             known_pmids = self.known_pmids()
-            invented, bad_lit = [], []
+            ncts = self.known_ncts()
+            trial_drugs = self.trial_drug_names()
+            invented, bad_lit, bad_trial = [], [], []
             for h in args.get("therapy_hypotheses", []):
                 if h.get("level") == "pathway context":
                     continue
                 drug = (h.get("drug") or "").strip()
                 if not drug:
                     continue
-                if h.get("level") == "literature-suggested":
+                level = h.get("level")
+                if level == "literature-suggested":
                     pmid = str(h.get("pmid") or "").strip()
                     if pmid not in known_pmids:
                         bad_lit.append(f"{drug} (PMID {pmid or 'missing'})")
                     elif not drug_mentioned_in_corpus(drug, corpus):
                         bad_lit.append(f"{drug} (not in returned abstracts)")
+                elif level == "trial-suggested":
+                    nct = str(h.get("nct_id") or "").strip().upper()
+                    if nct not in ncts:
+                        bad_trial.append(f"{drug} (NCT {nct or 'missing'})")
+                    elif drug.upper() not in trial_drugs and not any(
+                            drug.upper() in t for t in trial_drugs):
+                        bad_trial.append(f"{drug} (not an intervention in returned trials)")
                 elif drug.upper() not in ot_names:
                     invented.append(drug.upper())
             if invented:
@@ -398,6 +528,9 @@ class CaseRun:
             if bad_lit:
                 self.warnings.append(
                     f"Literature-suggested drugs not grounded in returned papers: {bad_lit}")
+            if bad_trial:
+                self.warnings.append(
+                    f"Trial-suggested drugs not grounded in ClinicalTrials.gov results: {bad_trial}")
             pmids = {str(p.get("pmid", "")).strip() for p in args.get("key_publications", [])} - {""}
             pmids |= {str(h.get("pmid") or "").strip() for h in args.get("therapy_hypotheses", [])} - {""}
             if pmids - known_pmids:
@@ -498,10 +631,18 @@ def save_run(run, folder=RUNS_DIR):
 
 
 def load_case(path):
-    """case.json: {"id", "title", "phenotype", "variants_file"} (+ "expected_gene" for evaluation only)."""
+    """case.json: {"id", "title", "phenotype", "variants_file"} (+ optional trio/cnv_file).
+
+    Optional keys:
+      trio: {"proband", "mother", "father"} sample names in a multi-sample VCF
+      cnv_file: path to a BED/TSV of pre-called CNVs (relative to case.json)
+      expected_gene: for evaluation only
+    """
     path = Path(path)
     case = json.loads(path.read_text())
     case["variants_file"] = str(path.parent / case["variants_file"])
+    if case.get("cnv_file"):
+        case["cnv_file"] = str(path.parent / case["cnv_file"])
     return case
 
 

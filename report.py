@@ -9,8 +9,9 @@ REPORTS_DIR = Path(__file__).resolve().parent / "reports"
 
 DISCLAIMER = (
     "> **Research-support tool, not a diagnosis.** Points are a transparent ACMG-inspired ranking, "
-    "not a clinical ACMG/AMP classification: segregation, de novo status and functional data were not "
-    "assessed. All findings must be reviewed by a qualified clinical geneticist."
+    "not a clinical ACMG/AMP classification. De novo / segregation points apply only when a trio VCF "
+    "is provided; functional assays are not assessed. All findings must be reviewed by a qualified "
+    "clinical geneticist."
 )
 
 
@@ -68,21 +69,27 @@ def _literature_section(picks, literature):
 
 def _therapy_section(hypotheses, therapy):
     out = ["", "## Therapy and drug-repurposing hypotheses",
-           "> Research hypotheses from Open Targets + PubMed repurposing scan, **not treatment advice**."]
+           "> Research hypotheses from Open Targets, PubMed/Europe PMC, and ClinicalTrials.gov — "
+           "**not treatment advice**."]
     if hypotheses:
-        out += ["", "| Drug | Level | Stage / PMID | Rationale (agent) | Caution |",
+        out += ["", "| Drug | Level | Stage / PMID / NCT | Rationale (agent) | Caution |",
                 "|---|---|---|---|---|"]
         for h in hypotheses:
-            stage = h.get("stage") or (f"PMID {h['pmid']}" if h.get("pmid") else "-")
+            stage = (h.get("stage")
+                     or (f"PMID {h['pmid']}" if h.get("pmid") else None)
+                     or (h.get("nct_id") if h.get("nct_id") else "-"))
             out.append(f"| {h.get('drug')} | {h.get('level')} | {stage} | "
                        f"{(h.get('rationale') or '').replace('|', '/')} | {(h.get('caution') or '-').replace('|', '/')} |")
     for gene, result in therapy.items():
+        if result.get("disease_mechanism"):
+            out += ["", f"**Inferred disease mechanism for {gene}:** {result['disease_mechanism']}"]
         t = result["target"]
         if t["ok"]:
             out += ["", f"**{gene}, drugs acting on the gene** ({_link('Open Targets', t['url'])}: "
                         f"{t['drug_count']} rows; tractability: {', '.join(t['tractable']) or 'none'})"]
             out += [f"- {_link(d['drug'], d['url'])} ({d['stage']}): {d['mechanism']}"
                     + (f". **Caution:** {d['direction_caution']}" if d.get("direction_caution") else "")
+                    + (f". Note: {d['direction_note']}" if d.get("direction_note") else "")
                     for d in t["drugs"][:5]] or ["- none"]
             if t["pathways"]:
                 out.append("- Pathways (Reactome): " + "; ".join(p["name"] for p in t["pathways"]))
@@ -93,14 +100,27 @@ def _therapy_section(hypotheses, therapy):
                 out += [f"- {_link(d['drug'], d['url'])} ({d['stage']}): {d['mechanism']}"
                         + (f" (targets {', '.join(d['drug_targets'])})" if d["drug_targets"] else "")
                         for d in dis["drugs"][:6]] or ["- none"]
+        neighbors = result.get("pathway_neighbors") or {}
+        if neighbors.get("drugs"):
+            out += ["", f"**Neighbor-gene drugs** (same disease association):"]
+            out += [f"- {_link(d['drug'], d.get('url'))} ({d.get('stage')}): via {d.get('neighbor_gene')} "
+                    f"/ {d.get('shared_disease')}" for d in neighbors["drugs"][:6]]
         lit = result.get("literature_repurposing") or {}
         if lit.get("ok"):
-            out += ["", f"**{gene}, PubMed drug-repurposing scan** ({lit['total_unique_papers']} papers):"]
+            n = lit.get("total_unique_papers") or len(lit.get("papers") or [])
+            out += ["", f"**{gene}, literature drug-repurposing scan** ({n} papers):"]
             for p in lit.get("papers") or []:
                 buckets = ", ".join(p.get("buckets") or []) or "repurposing"
                 out.append(f"- {_paper(p)} [{buckets}]")
                 if p.get("abstract"):
                     out.append(f"  - Abstract (excerpt): {p['abstract'][:320].rstrip()}…")
+        trials = result.get("clinical_trials") or {}
+        if trials.get("ok") and trials.get("studies"):
+            out += ["", f"**ClinicalTrials.gov** ({trials.get('total_count') or len(trials['studies'])} hits):"]
+            for s in trials["studies"][:6]:
+                drugs = ", ".join(i["name"] for i in s.get("interventions") or []) or "no drug listed"
+                out.append(f"- {_link(s['nct_id'], s.get('url'))} ({', '.join(s.get('phases') or []) or 'phase?'}): "
+                           f"{drugs} — {(s.get('title') or '')[:100]}")
     return out
 
 
@@ -146,10 +166,11 @@ def build_report(run):
     u = run.usage
     out += ["", "## Sources and run details",
             "Ensembl VEP REST (GRCh38) · gnomAD v4 · ClinVar (NCBI E-utilities) · HPO / Monarch Initiative "
-            "(phenotype similarity, inheritance) · PubMed (gene/disease evidence + drug-repurposing abstracts) · "
-            "Open Targets Platform (drugs, tractability, Reactome pathways) · scoring: Tavtigian 2020 "
+            "(phenotype similarity, inheritance) · Genomics England PanelApp · PubMed + Europe PMC "
+            "(gene/disease + drug-repurposing abstracts) · ClinicalTrials.gov · Open Targets Platform "
+            "(drugs, neighbor targets, tractability, Reactome) · scoring: Tavtigian 2020 "
             "(PMID 32720330), Pejaver 2022 (PMID 36413997), Richards 2015 (PMID 25741868); "
-            "phenotype/inheritance points are our own heuristic.",
+            "phenotype/inheritance/panel/CNV/trio points are research heuristics.",
             f"Model {u.get('model')} · {u['llm_calls']} LLM calls ({u['cached_calls']} from cache) · "
             f"{u['input_tokens']} input / {u['output_tokens']} output tokens · estimated cost ${u['cost_usd']:.4f}"]
     return "\n".join(out) + "\n"

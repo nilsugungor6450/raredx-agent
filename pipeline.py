@@ -1,15 +1,17 @@
 """Deterministic triage: the fast, LLM-free part of the analysis.
 
 patient file -> VEP (every variant) -> keep protein-affecting candidates
--> gnomAD + ClinVar (candidates only) -> score variants
--> phenotype match (HPO, only genes with a qualifying variant) -> rank genes
+-> optional CNV BED (Ensembl overlap) -> gnomAD + ClinVar (SNV candidates)
+-> phenotype match (HPO) + PanelApp prior -> rank genes
 
 A whole VCF becomes a short, explained candidate list that the agent can reason
 about. Only candidates go to gnomAD/ClinVar/Monarch, which keeps big files fast.
 """
-from scoring import QUALIFYING_POINTS, phenotype_evidence, rank_genes, score_variant
+from scoring import QUALIFYING_POINTS, phenotype_evidence, rank_genes, score_cnv, score_variant
 from tools.clinvar import lookup_variants
+from tools.cnv import annotate_cnvs
 from tools.gnomad import get_frequencies
+from tools.panelapp import panels_for_phenotype
 from tools.phenotype import match_genes
 from tools.vep import annotate_variants
 
@@ -26,22 +28,36 @@ def is_candidate(vep):
     return vep["impact"] in CANDIDATE_IMPACTS or bool(SPLICE_TERMS & set(vep["consequences"] or []))
 
 
-def triage(parsed, hpo_ids=None):
+def triage(parsed, hpo_ids=None, cnv_events=None, phenotype_text=None, hpo_names=None):
     """parsed: output of tools.vcf; hpo_ids: patient HPO terms (optional).
-    Returns counts, ranked genes and every raw tool result."""
+
+    cnv_events: optional list of pre-called CNV dicts (from tools.cnv.parse_cnv_text).
+    phenotype_text / hpo_names: used to query PanelApp for a soft gene prior.
+    Returns counts, ranked genes and every raw tool result.
+    """
     variants = parsed["variants"]
     vep = annotate_variants([v["variant"] for v in variants])
     candidates = [(v, a) for v, a in zip(variants, vep) if is_candidate(a)]
 
     ids = [a["variant_id"] for _, a in candidates]
-    gnomad = dict(zip(ids, get_frequencies(ids)))
-    clinvar = dict(zip(ids, lookup_variants([a for _, a in candidates])))
+    gnomad = dict(zip(ids, get_frequencies(ids))) if ids else {}
+    clinvar = dict(zip(ids, lookup_variants([a for _, a in candidates]))) if candidates else {}
 
     scored, raw = [], {}
     for v, a in candidates:
         vid = a["variant_id"]
-        scored.append(score_variant(a, gnomad[vid], clinvar[vid], v["zygosity"]))
+        scored.append(score_variant(a, gnomad[vid], clinvar[vid], v["zygosity"],
+                                    segregation=v.get("segregation")))
         raw[vid] = {"input": v, "vep": a, "gnomad": gnomad[vid], "clinvar": clinvar[vid]}
+
+    cnv_annotated = []
+    if cnv_events:
+        cnv_annotated = annotate_cnvs(cnv_events)
+        for event in cnv_annotated:
+            for s in score_cnv(event, event.get("genes") or []):
+                scored.append(s)
+                raw[s["variant_id"]] = {"input": event, "cnv": event, "vep": None,
+                                        "gnomad": None, "clinvar": None}
 
     matches = {}
     if hpo_ids:
@@ -52,6 +68,14 @@ def triage(parsed, hpo_ids=None):
         genes = sorted(best_by_gene, key=lambda g: -best_by_gene[g])[:MAX_GENES_FOR_PHENOTYPE]
         matches = match_genes(genes, hpo_ids)
 
+    panel = {"ok": True, "genes": {}, "panels": [], "queries": []}
+    if phenotype_text or hpo_names:
+        panel = panels_for_phenotype(phenotype_text, hpo_names)
+
+    warnings = list(parsed.get("warnings") or [])
+    if parsed.get("trio"):
+        warnings.append(f"Trio segregation applied for samples {parsed['trio']}.")
+
     return {
         "counts": {
             "variants_in_file": len(variants),
@@ -59,12 +83,18 @@ def triage(parsed, hpo_ids=None):
             "annotated": sum(a["ok"] for a in vep),
             "annotation_failed": sum(not a["ok"] for a in vep),
             "candidates": len(candidates),
+            "cnv_events": len(cnv_annotated),
+            "cnv_gene_hits": sum(len(e.get("genes") or []) for e in cnv_annotated),
+            "panel_genes": len(panel.get("genes") or {}),
         },
-        "warnings": parsed.get("warnings", []),
+        "warnings": warnings,
         "failed_annotation": [{"input": a["input"], "error": a["error"]} for a in vep if not a["ok"]],
         "hpo_ids": hpo_ids or [],
         "phenotype_matches": matches,
-        "genes": rank_genes(scored, phenotype_evidence(matches)),
+        "panelapp": panel,
+        "cnv": cnv_annotated,
+        "trio": parsed.get("trio"),
+        "genes": rank_genes(scored, phenotype_evidence(matches), panel.get("genes") or {}),
         "scored": {s["variant_id"]: s for s in scored},
         "raw": raw,
     }

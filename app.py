@@ -27,7 +27,8 @@ MAX_RUNS_PER_SESSION = 3     # protects the API budget of a public deployment
 MODELS = {"grok-4.7 (most capable)": "grok-4.7",
           "grok-4.20 non-reasoning (cheaper)": "grok-4.20-0309-non-reasoning"}
 SOURCES = [("Ensembl VEP", "annotation"), ("gnomAD v4", "frequency"), ("ClinVar", "significance"),
-           ("HPO / Monarch", "phenotype"), ("PubMed", "literature"), ("Open Targets", "therapy"),
+           ("HPO / Monarch", "phenotype"), ("PanelApp", "chip"), ("PubMed / Europe PMC", "literature"),
+           ("ClinicalTrials.gov", "pill"), ("Open Targets", "therapy"),
            ("Grok (xAI)", "reasoning")]
 
 st.set_page_config(page_title="RareDx Agent", page_icon=":material/genetics:", layout="wide")
@@ -209,11 +210,19 @@ def show_run(data):
             lit_papers = [p for r in run.therapy.values()
                           for p in ((r.get("literature_repurposing") or {}).get("papers") or [])]
             if lit_papers:
-                ui.label(f"PubMed repurposing scan ({len(lit_papers)} papers)", "book")
+                ui.label(f"Literature repurposing scan ({len(lit_papers)} papers)", "book")
                 for p in lit_papers[:8]:
                     buckets = ", ".join(p.get("buckets") or [])
                     st.markdown(f"- [PMID {p['pmid']}]({p.get('url')}) ({p.get('year')}, {buckets}): "
                                 f"{(p.get('title') or '').rstrip('.')}")
+            trials = [s for r in run.therapy.values()
+                      for s in ((r.get("clinical_trials") or {}).get("studies") or [])]
+            if trials:
+                ui.label(f"ClinicalTrials.gov ({len(trials)} studies)", "pill")
+                for s in trials[:6]:
+                    drugs = ", ".join(i["name"] for i in s.get("interventions") or [])
+                    st.markdown(f"- [{s['nct_id']}]({s.get('url')}) ({', '.join(s.get('phases') or [])}): "
+                                f"{drugs or '—'} — {(s.get('title') or '')[:100]}")
         st.markdown("\n".join(report._therapy_section((final or {}).get("therapy_hypotheses") or [],
                                                       run.therapy)))
     with tabs[4]:
@@ -238,11 +247,12 @@ def page_analyze():
     ui.hero("Rare-disease variant interpretation", "RareDx Agent",
             "From a patient's variants and phenotype to ranked candidate genes, the evidence behind each one, "
             "and therapy hypotheses. Every claim traces back to a public database.",
-            [("layers", "7 public data sources"), ("check", "Every claim traced to its source"),
+            [("layers", "10+ public data sources"), ("check", "Every claim traced to its source"),
              ("alert", "Research support, not a diagnosis")])
 
     left, right = st.columns([1.7, 1], gap="large")
     upload = None
+    cnv_upload = None
     with left, st.container(border=True):
         ui.label("Patient case", "user")
         source = st.radio("Input", ["Demo case", "Upload your own"], horizontal=True,
@@ -261,10 +271,22 @@ def page_analyze():
                        icon=":material/shield:")
             upload = st.file_uploader("Variant file (VCF on GRCh38, or one HGVS / chrom-pos-ref-alt per line)",
                                       type=["vcf", "gz", "txt"])
+            cnv_upload = st.file_uploader("Optional CNV BED/TSV (chrom start end type)",
+                                          type=["bed", "tsv", "txt"], key="cnv_upload")
+            with st.expander("Optional trio sample names (multi-sample VCF)"):
+                trio_proband = st.text_input("Proband sample", placeholder="defaults to first sample")
+                trio_mother = st.text_input("Mother sample")
+                trio_father = st.text_input("Father sample")
             phenotype = st.text_area("Phenotype (free text, English)", height=130,
                                      placeholder="Sex: female. Age 4 years. Clinical features: ...")
             case = ({"title": "Uploaded case", "private": True, "phenotype": phenotype.strip()}
                     if upload and phenotype.strip() else None)
+            if case and (trio_proband or trio_mother or trio_father):
+                case["trio"] = {k: v for k, v in {
+                    "proband": trio_proband.strip() or None,
+                    "mother": trio_mother.strip() or None,
+                    "father": trio_father.strip() or None,
+                }.items() if v}
 
     used = st.session_state.get("runs_used", 0)
     with right, st.container(border=True):
@@ -292,6 +314,10 @@ def page_analyze():
             path.write_bytes(upload.getvalue())
             case = {**case, "id": f"upload-{stamp}", "title": f"Uploaded case ({stamp})",
                     "variants_file": str(path)}
+            if cnv_upload:
+                cnv_path = folder / "cnvs.bed"
+                cnv_path.write_bytes(cnv_upload.getvalue())
+                case["cnv_file"] = str(cnv_path)
         with st.status("The agent is working: it decides which tool to call next", expanded=True) as status:
             box = st.container()
             try:
@@ -405,10 +431,10 @@ compared with the patient's phenotype, and their inheritance is checked against 
 and records why for every call.
 
 **Evidence.** PubMed supplies the papers ClinVar submitters cited and the gene-disease literature.
-For therapy, Open Targets lists drugs for the gene and its disease (with a warning when a drug
-inhibits a loss-of-function gene), and a separate PubMed scan pulls repurposing / repositioning /
-off-label papers with abstracts. A literature-suggested drug is accepted only if its name appears
-in a returned abstract or title.
+For therapy: Open Targets (gene, disease, neighbor-gene drugs; LoF/GoF direction), PubMed + Europe
+PMC repurposing abstracts, and ClinicalTrials.gov interventional studies. Literature- and
+trial-suggested drugs are accepted only when grounded in returned abstracts or NCT interventions.
+Trio segregation, CNV BED overlap, and PanelApp priors feed the ranking when provided.
 
 **Report.** Tables come straight from the tools. Only the interpretation is written by the model, and
 it is checked: variant IDs, HPO IDs, PMIDs and drug names that no tool returned are flagged.

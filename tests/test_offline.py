@@ -7,8 +7,11 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from agent import CaseRun, generic_file_name  # noqa: E402
-from scoring import category, rank_genes, score_variant  # noqa: E402
-from tools.opentargets import _best_first, _drug_key  # noqa: E402
+from scoring import (  # noqa: E402
+    DE_NOVO_POINTS, PANEL_PRIOR_POINTS, category, rank_genes, score_cnv, score_variant,
+)
+from tools.cnv import parse_cnv_text  # noqa: E402
+from tools.opentargets import _best_first, _drug_key, infer_mechanism  # noqa: E402
 from tools.pubmed import drug_mentioned_in_corpus  # noqa: E402
 from tools.variants import normalize_variant_id  # noqa: E402
 from tools.vcf import parse_vcf_lines  # noqa: E402
@@ -49,6 +52,21 @@ class VcfParsing(unittest.TestCase):
         self.assertEqual(normalize_variant_id("chrM-73-A-G"), "MT-73-A-G")
         self.assertIsNone(normalize_variant_id("NM_001211.6:c.580C>T"))
 
+    def test_trio_de_novo_and_inherited(self):
+        header = ["##fileformat=VCFv4.2",
+                  "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\tCHILD\tMOM\tDAD"]
+        lines = header + [
+            "1\t100\t.\tA\tG\t.\tPASS\t.\tGT\t0/1\t0/0\t0/0",  # de novo
+            "1\t200\t.\tC\tT\t.\tPASS\t.\tGT\t0/1\t0/1\t0/0",  # maternal
+            "1\t300\t.\tG\tA\t.\tPASS\t.\tGT\t0/1\t./.\t0/0",  # unknown (mom no-call)
+        ]
+        parsed = parse_vcf_lines(lines, trio={"proband": "CHILD", "mother": "MOM", "father": "DAD"})
+        self.assertTrue(parsed["ok"])
+        by_var = {v["variant"]: v for v in parsed["variants"]}
+        self.assertEqual(by_var["1-100-A-G"]["segregation"]["pattern"], "de_novo")
+        self.assertEqual(by_var["1-200-C-T"]["segregation"]["pattern"], "maternal")
+        self.assertEqual(by_var["1-300-G-A"]["segregation"]["pattern"], "unknown")
+
 
 def vep(consequences, gene="GENE1", vid="1-100-A-G", hgvsp=None):
     return {"ok": True, "variant_id": vid, "gene_symbol": gene, "consequences": consequences,
@@ -88,6 +106,29 @@ class Scoring(unittest.TestCase):
         self.assertEqual(genes["REC"]["score"], 9 + 2 + 4)
         self.assertEqual(genes["CARRIER"]["score"], 9 + 4 - 3)
         self.assertEqual(rank_genes([a, b, c])[0]["gene"], "REC")
+
+    def test_de_novo_adds_ps2(self):
+        scored = score_variant(vep(["missense_variant"], "GENE1", "1-100-A-G"), ABSENT,
+                               {"ok": True, "found": False}, "heterozygous",
+                               segregation={"pattern": "de_novo", "mother_gt": "0/0", "father_gt": "0/0"})
+        self.assertIn(DE_NOVO_POINTS, [e["points"] for e in scored["evidence"] if e["code"] == "PS2_Strong"])
+        self.assertGreaterEqual(scored["points"], DE_NOVO_POINTS)
+
+    def test_cnv_deletion_and_panel_prior(self):
+        cnv_scored = score_cnv({"chrom": "15", "start": 1, "end": 100, "type": "DEL", "id": "c1"},
+                               ["BUB1B"])
+        self.assertEqual(cnv_scored[0]["points"], 4)
+        genes = rank_genes(cnv_scored, panel_genes={"BUB1B": {"panel": "Growth failure", "confidence": "green"}})
+        self.assertEqual(genes[0]["score"], 4 + PANEL_PRIOR_POINTS)
+        codes = {e["code"] for e in genes[0]["gene_evidence"]}
+        self.assertIn("panel_prior", codes)
+
+    def test_cnv_bed_parse(self):
+        parsed = parse_cnv_text("chr15\t40170000\t40190000\tDEL\tmy_del\n")
+        self.assertEqual(len(parsed["events"]), 1)
+        self.assertEqual(parsed["events"][0]["chrom"], "15")
+        self.assertEqual(parsed["events"][0]["start"], 40170001)  # BED 0-based -> 1-based
+        self.assertEqual(parsed["events"][0]["type"], "DEL")
 
 
 class AgentGuards(unittest.TestCase):
@@ -156,6 +197,37 @@ class RepurposingHelpers(unittest.TestCase):
             {"drug": "STIRIPENTOL", "stage": "PHASE_3"},
         ])
         self.assertEqual([r["drug"] for r in rows], ["FENFLURAMINE HYDROCHLORIDE", "STIRIPENTOL"])
+
+    def test_infer_mechanism_lof_gof(self):
+        self.assertEqual(infer_mechanism(["stop_gained"]), "LoF")
+        self.assertEqual(infer_mechanism(["missense_variant"], "gain-of-function variant"), "GoF")
+        self.assertEqual(infer_mechanism(["missense_variant"]), "unknown")
+
+    def test_trial_suggested_must_match_nct(self):
+        run = CaseRun({"phenotype": "x", "variants_file": "patient.vcf"})
+        run.therapy["SCN1A"] = {
+            "target": {"ok": True, "drugs": [{"drug": "STIRIPENTOL"}]}, "diseases": [],
+            "clinical_trials": {
+                "ok": True,
+                "studies": [{"nct_id": "NCT04442295",
+                             "interventions": [{"name": "Cannabidiol", "type": "DRUG"}]}],
+            },
+            "literature_repurposing": {"ok": True, "papers": [], "drug_name_corpus": ""},
+        }
+        run.execute("finish_report", {
+            "summary": "s", "limitations": "l", "candidates": [],
+            "therapy_hypotheses": [
+                {"drug": "Cannabidiol", "level": "trial-suggested", "nct_id": "NCT04442295",
+                 "rationale": "r"},
+                {"drug": "Inventol", "level": "trial-suggested", "nct_id": "NCT04442295",
+                 "rationale": "r"},
+                {"drug": "Cannabidiol", "level": "trial-suggested", "nct_id": "NCT00000000",
+                 "rationale": "r"},
+            ],
+            "key_publications": []})
+        joined = " ".join(run.warnings)
+        self.assertIn("Inventol", joined)
+        self.assertIn("NCT00000000", joined)
 
 
 class AppRenders(unittest.TestCase):
