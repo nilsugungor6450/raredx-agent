@@ -13,14 +13,18 @@ Cost control:
 import hashlib
 import json
 import os
+import time
 from pathlib import Path
 
 from dotenv import load_dotenv
-from openai import OpenAI, OpenAIError
+from openai import (APIConnectionError, APITimeoutError, InternalServerError, OpenAI, OpenAIError,
+                    RateLimitError)
 
 ROOT = Path(__file__).resolve().parent
 load_dotenv(ROOT / ".env")
 CACHE_DIR = ROOT / ".cache" / "llm"
+TRANSIENT = (APIConnectionError, APITimeoutError, RateLimitError, InternalServerError)
+RETRY_WAIT = 5  # seconds
 
 # USD per 1M tokens (input, output), from docs.grok.com/developers/models (checked 2026-12-18)
 PRICES = {
@@ -63,10 +67,16 @@ def respond(input_items, tools=None, model=None):
         saved = json.loads(cache_file.read_text())
         return {**saved, "cached": True, "cost_usd": 0.0}
 
-    try:
-        resp = _client().responses.create(**payload)
-    except OpenAIError as exc:
-        return {"ok": False, "error": f"llm: {type(exc).__name__}: {str(exc)[:300]}"}
+    for attempt in (1, 2):  # one retry for transient problems (network, timeout, rate limit, 5xx)
+        try:
+            resp = _client().responses.create(**payload)
+            break
+        except TRANSIENT as exc:
+            if attempt == 2:
+                return {"ok": False, "error": f"llm: {type(exc).__name__} (after retry): {str(exc)[:300]}"}
+            time.sleep(RETRY_WAIT)
+        except OpenAIError as exc:
+            return {"ok": False, "error": f"llm: {type(exc).__name__}: {str(exc)[:300]}"}
 
     usage = resp.usage.model_dump() if resp.usage else {}
     result = {

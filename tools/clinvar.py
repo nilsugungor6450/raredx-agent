@@ -14,14 +14,10 @@ Docs: https://www.ncbi.nlm.nih.gov/books/NBK25499/
 """
 import re
 import sys
-import time
-
-from tools.http_cache import request_json
+from tools.ncbi import eutils
 from tools.variants import normalize_variant_id
 
-EUTILS = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/"
-SECONDS_BETWEEN_CALLS = 0.4   # NCBI allows 3 requests/second without an API key
-WINDOW = 5                    # bases searched on each side of the variant
+WINDOW = 5                   # bases searched on each side of the variant
 SEARCH_GROUP = 10             # variants per esearch (OR of position windows)
 SUMMARY_BATCH = 50            # record IDs per esummary
 
@@ -34,19 +30,9 @@ STARS = {  # ClinVar review status -> gold stars
 }
 TITLE_HGVS = re.compile(r"^(N[MR]_\d+\.\d+)\([^)]*\):(\S+)")  # "NM_001211.6(BUB1B):c.580C>T (...)"
 
-_last_network_call = 0.0
-
-
 def _eutils(endpoint, params):
-    """GET one E-utilities endpoint, at most ~3 network calls per second."""
-    global _last_network_call
-    time.sleep(max(0.0, SECONDS_BETWEEN_CALLS - (time.time() - _last_network_call)))
-    res = request_json("clinvar", EUTILS + endpoint,
-                       params={"db": "clinvar", "retmode": "json", "tool": "raredx-agent", **params},
-                       validate=lambda d: d.get("error") or d.get("esearchresult", {}).get("ERROR"))
-    if not res.get("cached"):
-        _last_network_call = time.time()
-    return res
+    """ClinVar query through the shared NCBI throttle (3 requests/second across all tools)."""
+    return eutils("clinvar", endpoint, {"db": "clinvar", **params})
 
 
 def _window(variant_id):

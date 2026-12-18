@@ -1,0 +1,3966 @@
+{
+ "case": {
+  "id": "mva1_bub1b",
+  "title": "Boy with growth failure, microcephaly and mosaic aneuploidy",
+  "phenotype": "Sex: male. 3-year-old boy with severe prenatal-onset growth retardation, microcephaly, Dandy-Walker malformation and developmental delay. Karyotype of cultured lymphocytes shows mosaic variegated aneuploidy (multiple trisomies and monosomies in about 30% of cells) with premature chromatid separation.",
+  "variants_file": "demo_case/mva1_bub1b/patient.vcf",
+  "hpo_terms": [
+   {
+    "id": "HP:0001511",
+    "name": "Intrauterine growth retardation",
+    "phrase": "intrauterine growth retardation"
+   },
+   {
+    "id": "HP:0000252",
+    "name": "Microcephaly",
+    "phrase": "microcephaly"
+   },
+   {
+    "id": "HP:0001305",
+    "name": "Dandy-Walker malformation",
+    "phrase": "Dandy-Walker malformation"
+   },
+   {
+    "id": "HP:0001263",
+    "name": "Global developmental delay",
+    "phrase": "global developmental delay"
+   },
+   {
+    "id": "HP:0200024",
+    "name": "Premature chromatid separation",
+    "phrase": "premature chromatid separation"
+   }
+  ],
+  "provenance": {
+   "note": "Synthetic case: shared background + spiked-in pathogenic variant(s). Not a patient.",
+   "spiked_in": [
+    {
+     "clinvar": "VCV000006760",
+     "variant_id": "15-40176672-C-T",
+     "gene": "BUB1B",
+     "title": "NM_001211.6(BUB1B):c.580C>T (p.Arg194Ter)"
+    },
+    {
+     "clinvar": "VCV000006768",
+     "variant_id": "15-40206281-TT-T",
+     "gene": "BUB1B",
+     "title": "NM_001211.6(BUB1B):c.1833del (p.Phe611fs)"
+    }
+   ],
+   "carriers_in_background": [
+    {
+     "clinvar": "VCV004818085",
+     "variant_id": "12-102843781-T-C",
+     "gene": "PAH",
+     "title": "NM_000277.3(PAH):c.1066-2A>G"
+    },
+    {
+     "clinvar": "VCV004811574",
+     "variant_id": "7-117591932-A-C",
+     "gene": "CFTR",
+     "title": "NM_000492.4(CFTR):c.1767-2A>C"
+    },
+    {
+     "clinvar": "VCV003721206",
+     "variant_id": "13-20189193-C-A",
+     "gene": "GJB2",
+     "title": "NM_004004.6(GJB2):c.389G>T (p.Gly130Val)"
+    }
+   ],
+   "benign_background_clinvar_ids": [
+    "VCV002446989",
+    "VCV001167295",
+    "VCV000925751",
+    "VCV003213526",
+    "VCV000188628",
+    "VCV000381518",
+    "VCV000226389",
+    "VCV001256312",
+    "VCV001169491",
+    "VCV002161449",
+    "VCV000215678",
+    "VCV000730660",
+    "VCV000165247",
+    "VCV003894649",
+    "VCV004787567",
+    "VCV002149619",
+    "VCV001287297",
+    "VCV002763269",
+    "VCV001292213",
+    "VCV003254527",
+    "VCV004684048",
+    "VCV004934660",
+    "VCV001545262",
+    "VCV001290884",
+    "VCV001284452",
+    "VCV002951536",
+    "VCV002918754",
+    "VCV003249871"
+   ]
+  }
+ },
+ "triage": {
+  "counts": {
+   "variants_in_file": 33,
+   "skipped_while_reading": {
+    "failed_filter": 0,
+    "not_carried": 0,
+    "unsupported_allele": 0,
+    "malformed": 0
+   },
+   "annotated": 33,
+   "annotation_failed": 0,
+   "candidates": 19
+  },
+  "warnings": [],
+  "failed_annotation": [],
+  "hpo_ids": [
+   "HP:0001511",
+   "HP:0000252",
+   "HP:0001305",
+   "HP:0001263",
+   "HP:0200024"
+  ],
+  "phenotype_matches": {
+   "CFTR": {
+    "ok": true,
+    "gene": "CFTR",
+    "gene_id": "HGNC:1884",
+    "diseases": [
+     {
+      "id": "MONDO:0009061",
+      "name": "cystic fibrosis",
+      "inheritance": "Autosomal recessive inheritance",
+      "url": "https://monarchinitiative.org/MONDO:0009061",
+      "similarity": 8.24
+     },
+     {
+      "id": "MONDO:0010178",
+      "name": "congenital bilateral aplasia of vas deferens from CFTR mutation",
+      "inheritance": "Autosomal recessive inheritance",
+      "url": "https://monarchinitiative.org/MONDO:0010178",
+      "similarity": 7.04
+     },
+     {
+      "id": "MONDO:0018801",
+      "name": "congenital bilateral absence of vas deferens",
+      "inheritance": null,
+      "url": "https://monarchinitiative.org/MONDO:0018801",
+      "similarity": 6.69
+     }
+    ],
+    "best": {
+     "id": "MONDO:0009061",
+     "name": "cystic fibrosis",
+     "inheritance": "Autosomal recessive inheritance",
+     "url": "https://monarchinitiative.org/MONDO:0009061",
+     "similarity": 8.24
+    },
+    "source": "Monarch Initiative (HPO annotations, semsim)"
+   },
+   "PAH": {
+    "ok": true,
+    "gene": "PAH",
+    "gene_id": "HGNC:8582",
+    "diseases": [
+     {
+      "id": "MONDO:0016366",
+      "name": "maternal phenylketonuria",
+      "inheritance": null,
+      "url": "https://monarchinitiative.org/MONDO:0016366",
+      "similarity": 10.98
+     },
+     {
+      "id": "MONDO:0009861",
+      "name": "phenylketonuria",
+      "inheritance": "Autosomal recessive inheritance",
+      "url": "https://monarchinitiative.org/MONDO:0009861",
+      "similarity": 10.97
+     },
+     {
+      "id": "MONDO:0017389",
+      "name": "tetrahydrobiopterin-responsive phenylketonuria",
+      "inheritance": null,
+      "url": "https://monarchinitiative.org/MONDO:0017389",
+      "similarity": null
+     }
+    ],
+    "best": {
+     "id": "MONDO:0016366",
+     "name": "maternal phenylketonuria",
+     "inheritance": null,
+     "url": "https://monarchinitiative.org/MONDO:0016366",
+     "similarity": 10.98
+    },
+    "source": "Monarch Initiative (HPO annotations, semsim)"
+   },
+   "BUB1B": {
+    "ok": true,
+    "gene": "BUB1B",
+    "gene_id": "HGNC:1149",
+    "diseases": [
+     {
+      "id": "MONDO:0009759",
+      "name": "mosaic variegated aneuploidy syndrome 1",
+      "inheritance": "Autosomal recessive inheritance",
+      "url": "https://monarchinitiative.org/MONDO:0009759",
+      "similarity": 13.31
+     },
+     {
+      "id": "MONDO:0008304",
+      "name": "premature chromatid separation trait",
+      "inheritance": "Autosomal dominant inheritance",
+      "url": "https://monarchinitiative.org/MONDO:0008304",
+      "similarity": 12.44
+     },
+     {
+      "id": "MONDO:0000141",
+      "name": "mosaic variegated aneuploidy syndrome",
+      "inheritance": null,
+      "url": "https://monarchinitiative.org/MONDO:0000141",
+      "similarity": 11.48
+     },
+     {
+      "id": "MONDO:0005575",
+      "name": "colorectal cancer",
+      "inheritance": null,
+      "url": "https://monarchinitiative.org/MONDO:0005575",
+      "similarity": 4.51
+     }
+    ],
+    "best": {
+     "id": "MONDO:0009759",
+     "name": "mosaic variegated aneuploidy syndrome 1",
+     "inheritance": "Autosomal recessive inheritance",
+     "url": "https://monarchinitiative.org/MONDO:0009759",
+     "similarity": 13.31
+    },
+    "source": "Monarch Initiative (HPO annotations, semsim)"
+   },
+   "GJB2": {
+    "ok": true,
+    "gene": "GJB2",
+    "gene_id": "HGNC:4284",
+    "diseases": [
+     {
+      "id": "MONDO:0007852",
+      "name": "palmoplantar keratoderma-deafness syndrome",
+      "inheritance": "Autosomal dominant inheritance",
+      "url": "https://monarchinitiative.org/MONDO:0007852",
+      "similarity": 8.87
+     },
+     {
+      "id": "MONDO:0007866",
+      "name": "Bart-Pumphrey syndrome",
+      "inheritance": "Autosomal dominant inheritance",
+      "url": "https://monarchinitiative.org/MONDO:0007866",
+      "similarity": 8.14
+     },
+     {
+      "id": "MONDO:0007422",
+      "name": "keratoderma hereditarium mutilans",
+      "inheritance": "Autosomal dominant inheritance",
+      "url": "https://monarchinitiative.org/MONDO:0007422",
+      "similarity": 8.08
+     },
+     {
+      "id": "MONDO:0007850",
+      "name": "autosomal dominant keratitis-ichthyosis-hearing loss syndrome",
+      "inheritance": "Autosomal dominant inheritance",
+      "url": "https://monarchinitiative.org/MONDO:0007850",
+      "similarity": 7.79
+     },
+     {
+      "id": "MONDO:0011103",
+      "name": "autosomal dominant nonsyndromic hearing loss 3A",
+      "inheritance": "Autosomal dominant inheritance",
+      "url": "https://monarchinitiative.org/MONDO:0011103",
+      "similarity": 7.78
+     }
+    ],
+    "best": {
+     "id": "MONDO:0007852",
+     "name": "palmoplantar keratoderma-deafness syndrome",
+     "inheritance": "Autosomal dominant inheritance",
+     "url": "https://monarchinitiative.org/MONDO:0007852",
+     "similarity": 8.87
+    },
+    "source": "Monarch Initiative (HPO annotations, semsim)"
+   }
+  },
+  "genes": [
+   {
+    "gene": "BUB1B",
+    "score": 15,
+    "best_variant": "15-40176672-C-T",
+    "gene_evidence": [
+     {
+      "code": "two_hits",
+      "points": 2,
+      "reason": "2 qualifying variant(s), homozygous/hemizygous or two different hits: fits a recessive or X-linked disease (phase of two hets not known).",
+      "source": "VCF genotype"
+     },
+     {
+      "code": "phenotype_match",
+      "points": 4,
+      "reason": "Patient phenotype vs mosaic variegated aneuploidy syndrome 1: similarity 13.31 (best candidate 13.31), best match among candidate genes. Inheritance: Autosomal recessive inheritance.",
+      "source": "https://monarchinitiative.org/MONDO:0009759"
+     }
+    ],
+    "variants": [
+     {
+      "variant_id": "15-40176672-C-T",
+      "gene": "BUB1B",
+      "hgvs": "NM_001211.6:c.580C>T",
+      "protein": "p.Arg194Ter",
+      "consequences": [
+       "stop_gained",
+       "splice_region_variant"
+      ],
+      "zygosity": "heterozygous",
+      "points": 9,
+      "category": "Likely pathogenic",
+      "evidence": [
+       {
+        "code": "PVS1_Strong",
+        "points": 4,
+        "reason": "Predicted loss of function (stop_gained). Applied at Strong, not Very Strong: LoF disease mechanism and NMD escape were not checked.",
+        "source": "Ensembl VEP"
+       },
+       {
+        "code": "PM2_Supporting",
+        "points": 1,
+        "reason": "Rare in gnomAD v4: allele frequency 6.2e-06.",
+        "source": "https://gnomad.broadinstitute.org/variant/15-40176672-C-T?dataset=gnomad_r4"
+       },
+       {
+        "code": "ClinVar_pathogenic",
+        "points": 4,
+        "reason": "ClinVar VCV000006760: Pathogenic/Likely pathogenic (2 star(s), criteria provided, multiple submitters, no conflicts). Conditions: Mosaic variegated aneuploidy syndrome 1.",
+        "source": "https://www.ncbi.nlm.nih.gov/clinvar/variation/6760/"
+       },
+       {
+        "code": "note",
+        "points": 0,
+        "reason": "SpliceAI max delta score 0.13 (information only, not scored).",
+        "source": "gnomAD v4 (SpliceAI)"
+       }
+      ]
+     },
+     {
+      "variant_id": "15-40206281-TT-T",
+      "gene": "BUB1B",
+      "hgvs": "NM_001211.6:c.1833del",
+      "protein": "p.Phe611LeufsTer15",
+      "consequences": [
+       "frameshift_variant"
+      ],
+      "zygosity": "heterozygous",
+      "points": 6,
+      "category": "Likely pathogenic",
+      "evidence": [
+       {
+        "code": "PVS1_Strong",
+        "points": 4,
+        "reason": "Predicted loss of function (frameshift_variant). Applied at Strong, not Very Strong: LoF disease mechanism and NMD escape were not checked.",
+        "source": "Ensembl VEP"
+       },
+       {
+        "code": "PM2_Supporting",
+        "points": 1,
+        "reason": "Absent from gnomAD v4 (~800,000 individuals).",
+        "source": "https://gnomad.broadinstitute.org/variant/15-40206281-TT-T?dataset=gnomad_r4"
+       },
+       {
+        "code": "ClinVar_pathogenic",
+        "points": 1,
+        "reason": "ClinVar VCV000006768: Pathogenic; Affects (0 star(s), no assertion criteria provided). Conditions: Premature chromatid separation trait; Mosaic variegated aneuploidy syndrome 1.",
+        "source": "https://www.ncbi.nlm.nih.gov/clinvar/variation/6768/"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "gene": "PAH",
+    "score": 11,
+    "best_variant": "12-102843781-T-C",
+    "gene_evidence": [
+     {
+      "code": "phenotype_match",
+      "points": 2,
+      "reason": "Patient phenotype vs maternal phenylketonuria: similarity 10.98 (best candidate 13.31), close to the best match. Inheritance: not given.",
+      "source": "https://monarchinitiative.org/MONDO:0016366"
+     }
+    ],
+    "variants": [
+     {
+      "variant_id": "12-102843781-T-C",
+      "gene": "PAH",
+      "hgvs": "NM_000277.3:c.1066-2A>G",
+      "protein": null,
+      "consequences": [
+       "splice_acceptor_variant"
+      ],
+      "zygosity": "heterozygous",
+      "points": 9,
+      "category": "Likely pathogenic",
+      "evidence": [
+       {
+        "code": "PVS1_Strong",
+        "points": 4,
+        "reason": "Predicted loss of function (splice_acceptor_variant). Applied at Strong, not Very Strong: LoF disease mechanism and NMD escape were not checked.",
+        "source": "Ensembl VEP"
+       },
+       {
+        "code": "PM2_Supporting",
+        "points": 1,
+        "reason": "Rare in gnomAD v4: allele frequency 1.2e-06.",
+        "source": "https://gnomad.broadinstitute.org/variant/12-102843781-T-C?dataset=gnomad_r4"
+       },
+       {
+        "code": "ClinVar_pathogenic",
+        "points": 4,
+        "reason": "ClinVar VCV004818085: Pathogenic/Likely pathogenic (2 star(s), criteria provided, multiple submitters, no conflicts). Conditions: Phenylketonuria.",
+        "source": "https://www.ncbi.nlm.nih.gov/clinvar/variation/4818085/"
+       },
+       {
+        "code": "note",
+        "points": 0,
+        "reason": "SpliceAI max delta score 0.80 (information only, not scored).",
+        "source": "gnomAD v4 (SpliceAI)"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "gene": "GJB2",
+    "score": 7,
+    "best_variant": "13-20189193-C-A",
+    "gene_evidence": [
+     {
+      "code": "phenotype_match",
+      "points": 0,
+      "reason": "Patient phenotype vs palmoplantar keratoderma-deafness syndrome: similarity 8.87 (best candidate 13.31), too weak to score. Inheritance: Autosomal dominant inheritance.",
+      "source": "https://monarchinitiative.org/MONDO:0007852"
+     }
+    ],
+    "variants": [
+     {
+      "variant_id": "13-20189193-C-A",
+      "gene": "GJB2",
+      "hgvs": "NM_004004.6:c.389G>T",
+      "protein": "p.Gly130Val",
+      "consequences": [
+       "missense_variant"
+      ],
+      "zygosity": "heterozygous",
+      "points": 7,
+      "category": "Likely pathogenic",
+      "evidence": [
+       {
+        "code": "PM2_Supporting",
+        "points": 1,
+        "reason": "Absent from gnomAD v4 (~800,000 individuals).",
+        "source": "https://gnomad.broadinstitute.org/variant/13-20189193-C-A?dataset=gnomad_r4"
+       },
+       {
+        "code": "note",
+        "points": 0,
+        "reason": "Missense, but no REVEL score available: PP3/BP4 not applied.",
+        "source": "gnomAD v4"
+       },
+       {
+        "code": "PM5",
+        "points": 2,
+        "reason": "Different missense change at the same residue is Likely pathogenic in ClinVar (VCV004919330: p.Gly130Asp).",
+        "source": "https://www.ncbi.nlm.nih.gov/clinvar/variation/4919330/"
+       },
+       {
+        "code": "ClinVar_pathogenic",
+        "points": 4,
+        "reason": "ClinVar VCV003721206: Pathogenic (2 star(s), criteria provided, multiple submitters, no conflicts). Conditions: Inborn genetic diseases; Autosomal recessive nonsyndromic hearing loss 1A; Non-syndromic genetic hearing loss.",
+        "source": "https://www.ncbi.nlm.nih.gov/clinvar/variation/3721206/"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "gene": "CFTR",
+    "score": 6,
+    "best_variant": "7-117591932-A-C",
+    "gene_evidence": [
+     {
+      "code": "phenotype_match",
+      "points": 0,
+      "reason": "Patient phenotype vs cystic fibrosis: similarity 8.24 (best candidate 13.31), too weak to score. Inheritance: Autosomal recessive inheritance.",
+      "source": "https://monarchinitiative.org/MONDO:0009061"
+     },
+     {
+      "code": "inheritance_mismatch",
+      "points": -3,
+      "reason": "Only one heterozygous qualifying variant, but cystic fibrosis is autosomal recessive inheritance: consistent with carrier status.",
+      "source": "https://monarchinitiative.org/MONDO:0009061"
+     }
+    ],
+    "variants": [
+     {
+      "variant_id": "7-117591932-A-C",
+      "gene": "CFTR",
+      "hgvs": "NM_000492.4:c.1767-2A>C",
+      "protein": null,
+      "consequences": [
+       "splice_acceptor_variant"
+      ],
+      "zygosity": "heterozygous",
+      "points": 9,
+      "category": "Likely pathogenic",
+      "evidence": [
+       {
+        "code": "PVS1_Strong",
+        "points": 4,
+        "reason": "Predicted loss of function (splice_acceptor_variant). Applied at Strong, not Very Strong: LoF disease mechanism and NMD escape were not checked.",
+        "source": "Ensembl VEP"
+       },
+       {
+        "code": "PM2_Supporting",
+        "points": 1,
+        "reason": "Rare in gnomAD v4: allele frequency 6.4e-07.",
+        "source": "https://gnomad.broadinstitute.org/variant/7-117591932-A-C?dataset=gnomad_r4"
+       },
+       {
+        "code": "ClinVar_pathogenic",
+        "points": 4,
+        "reason": "ClinVar VCV004811574: Pathogenic (2 star(s), criteria provided, multiple submitters, no conflicts). Conditions: Cystic fibrosis; CFTR-related disorder.",
+        "source": "https://www.ncbi.nlm.nih.gov/clinvar/variation/4811574/"
+       },
+       {
+        "code": "note",
+        "points": 0,
+        "reason": "SpliceAI max delta score 0.30 (information only, not scored).",
+        "source": "gnomAD v4 (SpliceAI)"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "gene": "POLG",
+    "score": -3,
+    "best_variant": "15-89323524-C-T",
+    "gene_evidence": [],
+    "variants": [
+     {
+      "variant_id": "15-89323524-C-T",
+      "gene": "POLG",
+      "hgvs": "NM_002693.3:c.2158-13G>A",
+      "protein": null,
+      "consequences": [
+       "splice_polypyrimidine_tract_variant",
+       "intron_variant"
+      ],
+      "zygosity": "homozygous",
+      "points": -3,
+      "category": "Likely benign",
+      "evidence": [
+       {
+        "code": "PM2_Supporting",
+        "points": 1,
+        "reason": "Rare in gnomAD v4: allele frequency 7.8e-06.",
+        "source": "https://gnomad.broadinstitute.org/variant/15-89323524-C-T?dataset=gnomad_r4"
+       },
+       {
+        "code": "ClinVar_benign",
+        "points": -4,
+        "reason": "ClinVar VCV001290884: Benign/Likely benign (2 star(s), criteria provided, multiple submitters, no conflicts). Conditions: Progressive sclerosing poliodystrophy.",
+        "source": "https://www.ncbi.nlm.nih.gov/clinvar/variation/1290884/"
+       }
+      ]
+     },
+     {
+      "variant_id": "15-89323504-C-T",
+      "gene": "POLG",
+      "hgvs": "NM_002693.3:c.2165G>A",
+      "protein": "p.Arg722His",
+      "consequences": [
+       "missense_variant"
+      ],
+      "zygosity": "homozygous",
+      "points": -6,
+      "category": "Likely benign",
+      "evidence": [
+       {
+        "code": "BS2_Moderate",
+        "points": -2,
+        "reason": "7 homozygous individuals in gnomAD: argues against a severe recessive disease.",
+        "source": "https://gnomad.broadinstitute.org/variant/15-89323504-C-T?dataset=gnomad_r4"
+       },
+       {
+        "code": "note",
+        "points": 0,
+        "reason": "REVEL 0.559 is in the indeterminate range.",
+        "source": "gnomAD v4 (REVEL)"
+       },
+       {
+        "code": "ClinVar_benign",
+        "points": -4,
+        "reason": "ClinVar VCV000381518: Benign/Likely benign (2 star(s), criteria provided, multiple submitters, no conflicts). Conditions: Progressive sclerosing poliodystrophy.",
+        "source": "https://www.ncbi.nlm.nih.gov/clinvar/variation/381518/"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "gene": "NF1",
+    "score": -3,
+    "best_variant": "17-31233170-C-T",
+    "gene_evidence": [],
+    "variants": [
+     {
+      "variant_id": "17-31233170-C-T",
+      "gene": "NF1",
+      "hgvs": "NM_001042492.3:c.3665C>T",
+      "protein": "p.Pro1222Leu",
+      "consequences": [
+       "missense_variant"
+      ],
+      "zygosity": "homozygous",
+      "points": -3,
+      "category": "Likely benign",
+      "evidence": [
+       {
+        "code": "PP3_Supporting",
+        "points": 1,
+        "reason": "REVEL 0.679 (thresholds: Pejaver 2022).",
+        "source": "gnomAD v4 (REVEL)"
+       },
+       {
+        "code": "ClinVar_benign",
+        "points": -4,
+        "reason": "ClinVar VCV002161449: Benign/Likely benign (2 star(s), criteria provided, multiple submitters, no conflicts). Conditions: Cardiovascular phenotype; Hereditary cancer-predisposing syndrome; Neurofibromatosis type 1.",
+        "source": "https://www.ncbi.nlm.nih.gov/clinvar/variation/2161449/"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "gene": "MYH7",
+    "score": -4,
+    "best_variant": "14-23419566-T-C",
+    "gene_evidence": [],
+    "variants": [
+     {
+      "variant_id": "14-23419566-T-C",
+      "gene": "MYH7",
+      "hgvs": "NM_000257.4:c.3770A>G",
+      "protein": "p.Asn1257Ser",
+      "consequences": [
+       "missense_variant"
+      ],
+      "zygosity": "heterozygous",
+      "points": -4,
+      "category": "Likely benign",
+      "evidence": [
+       {
+        "code": "note",
+        "points": 0,
+        "reason": "REVEL 0.293 is in the indeterminate range.",
+        "source": "gnomAD v4 (REVEL)"
+       },
+       {
+        "code": "ClinVar_benign",
+        "points": -4,
+        "reason": "ClinVar VCV000188628: Benign (3 star(s), reviewed by expert panel). Conditions: Hypertrophic cardiomyopathy.",
+        "source": "https://www.ncbi.nlm.nih.gov/clinvar/variation/188628/"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "gene": "CACNA1A",
+    "score": -4,
+    "best_variant": "19-13207506-G-A",
+    "gene_evidence": [],
+    "variants": [
+     {
+      "variant_id": "19-13207506-G-A",
+      "gene": "CACNA1A",
+      "hgvs": "NM_001127222.2:c.7328C>T",
+      "protein": "p.Ala2443Val",
+      "consequences": [
+       "missense_variant"
+      ],
+      "zygosity": "homozygous",
+      "points": -4,
+      "category": "Likely benign",
+      "evidence": [
+       {
+        "code": "note",
+        "points": 0,
+        "reason": "REVEL 0.334 is in the indeterminate range.",
+        "source": "gnomAD v4 (REVEL)"
+       },
+       {
+        "code": "ClinVar_benign",
+        "points": -4,
+        "reason": "ClinVar VCV001256312: Benign/Likely benign (2 star(s), criteria provided, multiple submitters, no conflicts). Conditions: Familial hemiplegic migraine type 1; Episodic ataxia type 2; Developmental and epileptic encephalopathy, 42; Spinocerebellar ataxia type 6.",
+        "source": "https://www.ncbi.nlm.nih.gov/clinvar/variation/1256312/"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "gene": "RYR1",
+    "score": -4,
+    "best_variant": "19-38504859-G-A",
+    "gene_evidence": [],
+    "variants": [
+     {
+      "variant_id": "19-38504859-G-A",
+      "gene": "RYR1",
+      "hgvs": "NM_000540.3:c.8179G>A",
+      "protein": "p.Ala2727Thr",
+      "consequences": [
+       "missense_variant"
+      ],
+      "zygosity": "homozygous",
+      "points": -4,
+      "category": "Likely benign",
+      "evidence": [
+       {
+        "code": "note",
+        "points": 0,
+        "reason": "REVEL 0.520 is in the indeterminate range.",
+        "source": "gnomAD v4 (REVEL)"
+       },
+       {
+        "code": "ClinVar_benign",
+        "points": -4,
+        "reason": "ClinVar VCV001167295: Benign/Likely benign (2 star(s), criteria provided, multiple submitters, no conflicts). Conditions: Malignant hyperthermia, susceptibility to, 1; RYR1-related disorder.",
+        "source": "https://www.ncbi.nlm.nih.gov/clinvar/variation/1167295/"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "gene": "COL4A5",
+    "score": -4,
+    "best_variant": "X-108655352-T-C",
+    "gene_evidence": [],
+    "variants": [
+     {
+      "variant_id": "X-108655352-T-C",
+      "gene": "COL4A5",
+      "hgvs": "NM_033380.3:c.3268T>C",
+      "protein": "p.Tyr1090His",
+      "consequences": [
+       "missense_variant"
+      ],
+      "zygosity": "hemizygous",
+      "points": -4,
+      "category": "Likely benign",
+      "evidence": [
+       {
+        "code": "PM2_Supporting",
+        "points": 1,
+        "reason": "Rare in gnomAD v4: allele frequency 1.6e-05.",
+        "source": "https://gnomad.broadinstitute.org/variant/X-108655352-T-C?dataset=gnomad_r4"
+       },
+       {
+        "code": "BP4_Supporting",
+        "points": -1,
+        "reason": "REVEL 0.210 (thresholds: Pejaver 2022).",
+        "source": "gnomAD v4 (REVEL)"
+       },
+       {
+        "code": "ClinVar_benign",
+        "points": -4,
+        "reason": "ClinVar VCV001169491: Benign/Likely benign (2 star(s), criteria provided, multiple submitters, no conflicts). Conditions: X-linked Alport syndrome.",
+        "source": "https://www.ncbi.nlm.nih.gov/clinvar/variation/1169491/"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "gene": "ABCA4",
+    "score": -5,
+    "best_variant": "1-94029481-C-G",
+    "gene_evidence": [],
+    "variants": [
+     {
+      "variant_id": "1-94029481-C-G",
+      "gene": "ABCA4",
+      "hgvs": "NM_000350.3:c.4503G>C",
+      "protein": "p.Glu1501Asp",
+      "consequences": [
+       "missense_variant"
+      ],
+      "zygosity": "homozygous",
+      "points": -5,
+      "category": "Likely benign",
+      "evidence": [
+       {
+        "code": "BP4_Supporting",
+        "points": -1,
+        "reason": "REVEL 0.209 (thresholds: Pejaver 2022).",
+        "source": "gnomAD v4 (REVEL)"
+       },
+       {
+        "code": "ClinVar_benign",
+        "points": -4,
+        "reason": "ClinVar VCV000730660: Benign/Likely benign (2 star(s), criteria provided, multiple submitters, no conflicts). Conditions: not specified.",
+        "source": "https://www.ncbi.nlm.nih.gov/clinvar/variation/730660/"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "gene": "APOB",
+    "score": -5,
+    "best_variant": "2-21010180-G-A",
+    "gene_evidence": [],
+    "variants": [
+     {
+      "variant_id": "2-21010180-G-A",
+      "gene": "APOB",
+      "hgvs": "NM_000384.3:c.6688C>T",
+      "protein": "p.His2230Tyr",
+      "consequences": [
+       "missense_variant"
+      ],
+      "zygosity": "heterozygous",
+      "points": -5,
+      "category": "Likely benign",
+      "evidence": [
+       {
+        "code": "PM2_Supporting",
+        "points": 1,
+        "reason": "Rare in gnomAD v4: allele frequency 4.4e-06.",
+        "source": "https://gnomad.broadinstitute.org/variant/2-21010180-G-A?dataset=gnomad_r4"
+       },
+       {
+        "code": "BP4_Moderate",
+        "points": -2,
+        "reason": "REVEL 0.022 (thresholds: Pejaver 2022).",
+        "source": "gnomAD v4 (REVEL)"
+       },
+       {
+        "code": "ClinVar_benign",
+        "points": -4,
+        "reason": "ClinVar VCV002446989: Benign/Likely benign (2 star(s), criteria provided, multiple submitters, no conflicts). Conditions: Cardiovascular phenotype; Familial defective apolipoprotein B-100; Familial hypobetalipoproteinemia 1.",
+        "source": "https://www.ncbi.nlm.nih.gov/clinvar/variation/2446989/"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "gene": "MYBPC3",
+    "score": -5,
+    "best_variant": "11-47351449-C-T",
+    "gene_evidence": [],
+    "variants": [
+     {
+      "variant_id": "11-47351449-C-T",
+      "gene": "MYBPC3",
+      "hgvs": "NM_000256.3:c.82G>A",
+      "protein": "p.Val28Met",
+      "consequences": [
+       "missense_variant"
+      ],
+      "zygosity": "heterozygous",
+      "points": -5,
+      "category": "Likely benign",
+      "evidence": [
+       {
+        "code": "BP4_Supporting",
+        "points": -1,
+        "reason": "REVEL 0.184 (thresholds: Pejaver 2022).",
+        "source": "gnomAD v4 (REVEL)"
+       },
+       {
+        "code": "ClinVar_benign",
+        "points": -4,
+        "reason": "ClinVar VCV000215678: Benign/Likely benign (2 star(s), criteria provided, multiple submitters, no conflicts). Conditions: Cardiovascular phenotype; Hypertrophic cardiomyopathy 4; Left ventricular noncompaction 10; Cardiomyopathy; Hypertrophic cardiomyopathy 4; Hypertrophic cardiomyopathy.",
+        "source": "https://www.ncbi.nlm.nih.gov/clinvar/variation/215678/"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "gene": "SLC26A4",
+    "score": -6,
+    "best_variant": "7-107674928-C-T",
+    "gene_evidence": [],
+    "variants": [
+     {
+      "variant_id": "7-107674928-C-T",
+      "gene": "SLC26A4",
+      "hgvs": "NM_000441.2:c.601-17C>T",
+      "protein": null,
+      "consequences": [
+       "splice_polypyrimidine_tract_variant",
+       "intron_variant"
+      ],
+      "zygosity": "heterozygous",
+      "points": -6,
+      "category": "Likely benign",
+      "evidence": [
+       {
+        "code": "BS2_Moderate",
+        "points": -2,
+        "reason": "20 homozygous individuals in gnomAD: argues against a severe recessive disease.",
+        "source": "https://gnomad.broadinstitute.org/variant/7-107674928-C-T?dataset=gnomad_r4"
+       },
+       {
+        "code": "ClinVar_benign",
+        "points": -4,
+        "reason": "ClinVar VCV001284452: Benign (2 star(s), criteria provided, multiple submitters, no conflicts). Conditions: not specified.",
+        "source": "https://www.ncbi.nlm.nih.gov/clinvar/variation/1284452/"
+       }
+      ]
+     },
+     {
+      "variant_id": "7-107683285-G-C",
+      "gene": "SLC26A4",
+      "hgvs": "NM_000441.2:c.849G>C",
+      "protein": "p.Met283Ile",
+      "consequences": [
+       "missense_variant"
+      ],
+      "zygosity": "heterozygous",
+      "points": -6,
+      "category": "Likely benign",
+      "evidence": [
+       {
+        "code": "BS2_Moderate",
+        "points": -2,
+        "reason": "8 homozygous individuals in gnomAD: argues against a severe recessive disease.",
+        "source": "https://gnomad.broadinstitute.org/variant/7-107683285-G-C?dataset=gnomad_r4"
+       },
+       {
+        "code": "note",
+        "points": 0,
+        "reason": "Missense, but no REVEL score available: PP3/BP4 not applied.",
+        "source": "gnomAD v4"
+       },
+       {
+        "code": "ClinVar_benign",
+        "points": -4,
+        "reason": "ClinVar VCV000165247: Benign/Likely benign (2 star(s), criteria provided, multiple submitters, no conflicts). Conditions: not specified.",
+        "source": "https://www.ncbi.nlm.nih.gov/clinvar/variation/165247/"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "gene": "PKD1",
+    "score": -6,
+    "best_variant": "16-2102857-G-C",
+    "gene_evidence": [],
+    "variants": [
+     {
+      "variant_id": "16-2102857-G-C",
+      "gene": "PKD1",
+      "hgvs": "NM_001009944.3:c.8905C>G",
+      "protein": "p.Gln2969Glu",
+      "consequences": [
+       "missense_variant"
+      ],
+      "zygosity": "homozygous",
+      "points": -6,
+      "category": "Likely benign",
+      "evidence": [
+       {
+        "code": "BP4_Moderate",
+        "points": -2,
+        "reason": "REVEL 0.058 (thresholds: Pejaver 2022).",
+        "source": "gnomAD v4 (REVEL)"
+       },
+       {
+        "code": "ClinVar_benign",
+        "points": -4,
+        "reason": "ClinVar VCV003213526: Benign/Likely benign (2 star(s), criteria provided, multiple submitters, no conflicts). Conditions: Inborn genetic diseases.",
+        "source": "https://www.ncbi.nlm.nih.gov/clinvar/variation/3213526/"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "gene": "LDLR",
+    "score": -6,
+    "best_variant": "19-11123322-G-T",
+    "gene_evidence": [],
+    "variants": [
+     {
+      "variant_id": "19-11123322-G-T",
+      "gene": "LDLR",
+      "hgvs": "NM_000527.5:c.2289G>T",
+      "protein": "p.Glu763Asp",
+      "consequences": [
+       "missense_variant"
+      ],
+      "zygosity": "heterozygous",
+      "points": -6,
+      "category": "Likely benign",
+      "evidence": [
+       {
+        "code": "BS2_Moderate",
+        "points": -2,
+        "reason": "5 homozygous individuals in gnomAD: argues against a severe recessive disease.",
+        "source": "https://gnomad.broadinstitute.org/variant/19-11123322-G-T?dataset=gnomad_r4"
+       },
+       {
+        "code": "note",
+        "points": 0,
+        "reason": "Missense, but no REVEL score available: PP3/BP4 not applied.",
+        "source": "gnomAD v4"
+       },
+       {
+        "code": "ClinVar_benign",
+        "points": -4,
+        "reason": "ClinVar VCV000226389: Benign/Likely benign (2 star(s), criteria provided, multiple submitters, no conflicts). Conditions: Cardiovascular phenotype; Fredrickson type IIa hyperlipoproteinemia; Familial hypercholesterolemia.",
+        "source": "https://www.ncbi.nlm.nih.gov/clinvar/variation/226389/"
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "scored": {
+   "1-94029481-C-G": {
+    "variant_id": "1-94029481-C-G",
+    "gene": "ABCA4",
+    "hgvs": "NM_000350.3:c.4503G>C",
+    "protein": "p.Glu1501Asp",
+    "consequences": [
+     "missense_variant"
+    ],
+    "zygosity": "homozygous",
+    "points": -5,
+    "category": "Likely benign",
+    "evidence": [
+     {
+      "code": "BP4_Supporting",
+      "points": -1,
+      "reason": "REVEL 0.209 (thresholds: Pejaver 2022).",
+      "source": "gnomAD v4 (REVEL)"
+     },
+     {
+      "code": "ClinVar_benign",
+      "points": -4,
+      "reason": "ClinVar VCV000730660: Benign/Likely benign (2 star(s), criteria provided, multiple submitters, no conflicts). Conditions: not specified.",
+      "source": "https://www.ncbi.nlm.nih.gov/clinvar/variation/730660/"
+     }
+    ]
+   },
+   "2-21010180-G-A": {
+    "variant_id": "2-21010180-G-A",
+    "gene": "APOB",
+    "hgvs": "NM_000384.3:c.6688C>T",
+    "protein": "p.His2230Tyr",
+    "consequences": [
+     "missense_variant"
+    ],
+    "zygosity": "heterozygous",
+    "points": -5,
+    "category": "Likely benign",
+    "evidence": [
+     {
+      "code": "PM2_Supporting",
+      "points": 1,
+      "reason": "Rare in gnomAD v4: allele frequency 4.4e-06.",
+      "source": "https://gnomad.broadinstitute.org/variant/2-21010180-G-A?dataset=gnomad_r4"
+     },
+     {
+      "code": "BP4_Moderate",
+      "points": -2,
+      "reason": "REVEL 0.022 (thresholds: Pejaver 2022).",
+      "source": "gnomAD v4 (REVEL)"
+     },
+     {
+      "code": "ClinVar_benign",
+      "points": -4,
+      "reason": "ClinVar VCV002446989: Benign/Likely benign (2 star(s), criteria provided, multiple submitters, no conflicts). Conditions: Cardiovascular phenotype; Familial defective apolipoprotein B-100; Familial hypobetalipoproteinemia 1.",
+      "source": "https://www.ncbi.nlm.nih.gov/clinvar/variation/2446989/"
+     }
+    ]
+   },
+   "7-107674928-C-T": {
+    "variant_id": "7-107674928-C-T",
+    "gene": "SLC26A4",
+    "hgvs": "NM_000441.2:c.601-17C>T",
+    "protein": null,
+    "consequences": [
+     "splice_polypyrimidine_tract_variant",
+     "intron_variant"
+    ],
+    "zygosity": "heterozygous",
+    "points": -6,
+    "category": "Likely benign",
+    "evidence": [
+     {
+      "code": "BS2_Moderate",
+      "points": -2,
+      "reason": "20 homozygous individuals in gnomAD: argues against a severe recessive disease.",
+      "source": "https://gnomad.broadinstitute.org/variant/7-107674928-C-T?dataset=gnomad_r4"
+     },
+     {
+      "code": "ClinVar_benign",
+      "points": -4,
+      "reason": "ClinVar VCV001284452: Benign (2 star(s), criteria provided, multiple submitters, no conflicts). Conditions: not specified.",
+      "source": "https://www.ncbi.nlm.nih.gov/clinvar/variation/1284452/"
+     }
+    ]
+   },
+   "7-107683285-G-C": {
+    "variant_id": "7-107683285-G-C",
+    "gene": "SLC26A4",
+    "hgvs": "NM_000441.2:c.849G>C",
+    "protein": "p.Met283Ile",
+    "consequences": [
+     "missense_variant"
+    ],
+    "zygosity": "heterozygous",
+    "points": -6,
+    "category": "Likely benign",
+    "evidence": [
+     {
+      "code": "BS2_Moderate",
+      "points": -2,
+      "reason": "8 homozygous individuals in gnomAD: argues against a severe recessive disease.",
+      "source": "https://gnomad.broadinstitute.org/variant/7-107683285-G-C?dataset=gnomad_r4"
+     },
+     {
+      "code": "note",
+      "points": 0,
+      "reason": "Missense, but no REVEL score available: PP3/BP4 not applied.",
+      "source": "gnomAD v4"
+     },
+     {
+      "code": "ClinVar_benign",
+      "points": -4,
+      "reason": "ClinVar VCV000165247: Benign/Likely benign (2 star(s), criteria provided, multiple submitters, no conflicts). Conditions: not specified.",
+      "source": "https://www.ncbi.nlm.nih.gov/clinvar/variation/165247/"
+     }
+    ]
+   },
+   "7-117591932-A-C": {
+    "variant_id": "7-117591932-A-C",
+    "gene": "CFTR",
+    "hgvs": "NM_000492.4:c.1767-2A>C",
+    "protein": null,
+    "consequences": [
+     "splice_acceptor_variant"
+    ],
+    "zygosity": "heterozygous",
+    "points": 9,
+    "category": "Likely pathogenic",
+    "evidence": [
+     {
+      "code": "PVS1_Strong",
+      "points": 4,
+      "reason": "Predicted loss of function (splice_acceptor_variant). Applied at Strong, not Very Strong: LoF disease mechanism and NMD escape were not checked.",
+      "source": "Ensembl VEP"
+     },
+     {
+      "code": "PM2_Supporting",
+      "points": 1,
+      "reason": "Rare in gnomAD v4: allele frequency 6.4e-07.",
+      "source": "https://gnomad.broadinstitute.org/variant/7-117591932-A-C?dataset=gnomad_r4"
+     },
+     {
+      "code": "ClinVar_pathogenic",
+      "points": 4,
+      "reason": "ClinVar VCV004811574: Pathogenic (2 star(s), criteria provided, multiple submitters, no conflicts). Conditions: Cystic fibrosis; CFTR-related disorder.",
+      "source": "https://www.ncbi.nlm.nih.gov/clinvar/variation/4811574/"
+     },
+     {
+      "code": "note",
+      "points": 0,
+      "reason": "SpliceAI max delta score 0.30 (information only, not scored).",
+      "source": "gnomAD v4 (SpliceAI)"
+     }
+    ]
+   },
+   "11-47351449-C-T": {
+    "variant_id": "11-47351449-C-T",
+    "gene": "MYBPC3",
+    "hgvs": "NM_000256.3:c.82G>A",
+    "protein": "p.Val28Met",
+    "consequences": [
+     "missense_variant"
+    ],
+    "zygosity": "heterozygous",
+    "points": -5,
+    "category": "Likely benign",
+    "evidence": [
+     {
+      "code": "BP4_Supporting",
+      "points": -1,
+      "reason": "REVEL 0.184 (thresholds: Pejaver 2022).",
+      "source": "gnomAD v4 (REVEL)"
+     },
+     {
+      "code": "ClinVar_benign",
+      "points": -4,
+      "reason": "ClinVar VCV000215678: Benign/Likely benign (2 star(s), criteria provided, multiple submitters, no conflicts). Conditions: Cardiovascular phenotype; Hypertrophic cardiomyopathy 4; Left ventricular noncompaction 10; Cardiomyopathy; Hypertrophic cardiomyopathy 4; Hypertrophic cardiomyopathy.",
+      "source": "https://www.ncbi.nlm.nih.gov/clinvar/variation/215678/"
+     }
+    ]
+   },
+   "12-102843781-T-C": {
+    "variant_id": "12-102843781-T-C",
+    "gene": "PAH",
+    "hgvs": "NM_000277.3:c.1066-2A>G",
+    "protein": null,
+    "consequences": [
+     "splice_acceptor_variant"
+    ],
+    "zygosity": "heterozygous",
+    "points": 9,
+    "category": "Likely pathogenic",
+    "evidence": [
+     {
+      "code": "PVS1_Strong",
+      "points": 4,
+      "reason": "Predicted loss of function (splice_acceptor_variant). Applied at Strong, not Very Strong: LoF disease mechanism and NMD escape were not checked.",
+      "source": "Ensembl VEP"
+     },
+     {
+      "code": "PM2_Supporting",
+      "points": 1,
+      "reason": "Rare in gnomAD v4: allele frequency 1.2e-06.",
+      "source": "https://gnomad.broadinstitute.org/variant/12-102843781-T-C?dataset=gnomad_r4"
+     },
+     {
+      "code": "ClinVar_pathogenic",
+      "points": 4,
+      "reason": "ClinVar VCV004818085: Pathogenic/Likely pathogenic (2 star(s), criteria provided, multiple submitters, no conflicts). Conditions: Phenylketonuria.",
+      "source": "https://www.ncbi.nlm.nih.gov/clinvar/variation/4818085/"
+     },
+     {
+      "code": "note",
+      "points": 0,
+      "reason": "SpliceAI max delta score 0.80 (information only, not scored).",
+      "source": "gnomAD v4 (SpliceAI)"
+     }
+    ]
+   },
+   "13-20189193-C-A": {
+    "variant_id": "13-20189193-C-A",
+    "gene": "GJB2",
+    "hgvs": "NM_004004.6:c.389G>T",
+    "protein": "p.Gly130Val",
+    "consequences": [
+     "missense_variant"
+    ],
+    "zygosity": "heterozygous",
+    "points": 7,
+    "category": "Likely pathogenic",
+    "evidence": [
+     {
+      "code": "PM2_Supporting",
+      "points": 1,
+      "reason": "Absent from gnomAD v4 (~800,000 individuals).",
+      "source": "https://gnomad.broadinstitute.org/variant/13-20189193-C-A?dataset=gnomad_r4"
+     },
+     {
+      "code": "note",
+      "points": 0,
+      "reason": "Missense, but no REVEL score available: PP3/BP4 not applied.",
+      "source": "gnomAD v4"
+     },
+     {
+      "code": "PM5",
+      "points": 2,
+      "reason": "Different missense change at the same residue is Likely pathogenic in ClinVar (VCV004919330: p.Gly130Asp).",
+      "source": "https://www.ncbi.nlm.nih.gov/clinvar/variation/4919330/"
+     },
+     {
+      "code": "ClinVar_pathogenic",
+      "points": 4,
+      "reason": "ClinVar VCV003721206: Pathogenic (2 star(s), criteria provided, multiple submitters, no conflicts). Conditions: Inborn genetic diseases; Autosomal recessive nonsyndromic hearing loss 1A; Non-syndromic genetic hearing loss.",
+      "source": "https://www.ncbi.nlm.nih.gov/clinvar/variation/3721206/"
+     }
+    ]
+   },
+   "14-23419566-T-C": {
+    "variant_id": "14-23419566-T-C",
+    "gene": "MYH7",
+    "hgvs": "NM_000257.4:c.3770A>G",
+    "protein": "p.Asn1257Ser",
+    "consequences": [
+     "missense_variant"
+    ],
+    "zygosity": "heterozygous",
+    "points": -4,
+    "category": "Likely benign",
+    "evidence": [
+     {
+      "code": "note",
+      "points": 0,
+      "reason": "REVEL 0.293 is in the indeterminate range.",
+      "source": "gnomAD v4 (REVEL)"
+     },
+     {
+      "code": "ClinVar_benign",
+      "points": -4,
+      "reason": "ClinVar VCV000188628: Benign (3 star(s), reviewed by expert panel). Conditions: Hypertrophic cardiomyopathy.",
+      "source": "https://www.ncbi.nlm.nih.gov/clinvar/variation/188628/"
+     }
+    ]
+   },
+   "15-40176672-C-T": {
+    "variant_id": "15-40176672-C-T",
+    "gene": "BUB1B",
+    "hgvs": "NM_001211.6:c.580C>T",
+    "protein": "p.Arg194Ter",
+    "consequences": [
+     "stop_gained",
+     "splice_region_variant"
+    ],
+    "zygosity": "heterozygous",
+    "points": 9,
+    "category": "Likely pathogenic",
+    "evidence": [
+     {
+      "code": "PVS1_Strong",
+      "points": 4,
+      "reason": "Predicted loss of function (stop_gained). Applied at Strong, not Very Strong: LoF disease mechanism and NMD escape were not checked.",
+      "source": "Ensembl VEP"
+     },
+     {
+      "code": "PM2_Supporting",
+      "points": 1,
+      "reason": "Rare in gnomAD v4: allele frequency 6.2e-06.",
+      "source": "https://gnomad.broadinstitute.org/variant/15-40176672-C-T?dataset=gnomad_r4"
+     },
+     {
+      "code": "ClinVar_pathogenic",
+      "points": 4,
+      "reason": "ClinVar VCV000006760: Pathogenic/Likely pathogenic (2 star(s), criteria provided, multiple submitters, no conflicts). Conditions: Mosaic variegated aneuploidy syndrome 1.",
+      "source": "https://www.ncbi.nlm.nih.gov/clinvar/variation/6760/"
+     },
+     {
+      "code": "note",
+      "points": 0,
+      "reason": "SpliceAI max delta score 0.13 (information only, not scored).",
+      "source": "gnomAD v4 (SpliceAI)"
+     }
+    ]
+   },
+   "15-40206281-TT-T": {
+    "variant_id": "15-40206281-TT-T",
+    "gene": "BUB1B",
+    "hgvs": "NM_001211.6:c.1833del",
+    "protein": "p.Phe611LeufsTer15",
+    "consequences": [
+     "frameshift_variant"
+    ],
+    "zygosity": "heterozygous",
+    "points": 6,
+    "category": "Likely pathogenic",
+    "evidence": [
+     {
+      "code": "PVS1_Strong",
+      "points": 4,
+      "reason": "Predicted loss of function (frameshift_variant). Applied at Strong, not Very Strong: LoF disease mechanism and NMD escape were not checked.",
+      "source": "Ensembl VEP"
+     },
+     {
+      "code": "PM2_Supporting",
+      "points": 1,
+      "reason": "Absent from gnomAD v4 (~800,000 individuals).",
+      "source": "https://gnomad.broadinstitute.org/variant/15-40206281-TT-T?dataset=gnomad_r4"
+     },
+     {
+      "code": "ClinVar_pathogenic",
+      "points": 1,
+      "reason": "ClinVar VCV000006768: Pathogenic; Affects (0 star(s), no assertion criteria provided). Conditions: Premature chromatid separation trait; Mosaic variegated aneuploidy syndrome 1.",
+      "source": "https://www.ncbi.nlm.nih.gov/clinvar/variation/6768/"
+     }
+    ]
+   },
+   "15-89323504-C-T": {
+    "variant_id": "15-89323504-C-T",
+    "gene": "POLG",
+    "hgvs": "NM_002693.3:c.2165G>A",
+    "protein": "p.Arg722His",
+    "consequences": [
+     "missense_variant"
+    ],
+    "zygosity": "homozygous",
+    "points": -6,
+    "category": "Likely benign",
+    "evidence": [
+     {
+      "code": "BS2_Moderate",
+      "points": -2,
+      "reason": "7 homozygous individuals in gnomAD: argues against a severe recessive disease.",
+      "source": "https://gnomad.broadinstitute.org/variant/15-89323504-C-T?dataset=gnomad_r4"
+     },
+     {
+      "code": "note",
+      "points": 0,
+      "reason": "REVEL 0.559 is in the indeterminate range.",
+      "source": "gnomAD v4 (REVEL)"
+     },
+     {
+      "code": "ClinVar_benign",
+      "points": -4,
+      "reason": "ClinVar VCV000381518: Benign/Likely benign (2 star(s), criteria provided, multiple submitters, no conflicts). Conditions: Progressive sclerosing poliodystrophy.",
+      "source": "https://www.ncbi.nlm.nih.gov/clinvar/variation/381518/"
+     }
+    ]
+   },
+   "15-89323524-C-T": {
+    "variant_id": "15-89323524-C-T",
+    "gene": "POLG",
+    "hgvs": "NM_002693.3:c.2158-13G>A",
+    "protein": null,
+    "consequences": [
+     "splice_polypyrimidine_tract_variant",
+     "intron_variant"
+    ],
+    "zygosity": "homozygous",
+    "points": -3,
+    "category": "Likely benign",
+    "evidence": [
+     {
+      "code": "PM2_Supporting",
+      "points": 1,
+      "reason": "Rare in gnomAD v4: allele frequency 7.8e-06.",
+      "source": "https://gnomad.broadinstitute.org/variant/15-89323524-C-T?dataset=gnomad_r4"
+     },
+     {
+      "code": "ClinVar_benign",
+      "points": -4,
+      "reason": "ClinVar VCV001290884: Benign/Likely benign (2 star(s), criteria provided, multiple submitters, no conflicts). Conditions: Progressive sclerosing poliodystrophy.",
+      "source": "https://www.ncbi.nlm.nih.gov/clinvar/variation/1290884/"
+     }
+    ]
+   },
+   "16-2102857-G-C": {
+    "variant_id": "16-2102857-G-C",
+    "gene": "PKD1",
+    "hgvs": "NM_001009944.3:c.8905C>G",
+    "protein": "p.Gln2969Glu",
+    "consequences": [
+     "missense_variant"
+    ],
+    "zygosity": "homozygous",
+    "points": -6,
+    "category": "Likely benign",
+    "evidence": [
+     {
+      "code": "BP4_Moderate",
+      "points": -2,
+      "reason": "REVEL 0.058 (thresholds: Pejaver 2022).",
+      "source": "gnomAD v4 (REVEL)"
+     },
+     {
+      "code": "ClinVar_benign",
+      "points": -4,
+      "reason": "ClinVar VCV003213526: Benign/Likely benign (2 star(s), criteria provided, multiple submitters, no conflicts). Conditions: Inborn genetic diseases.",
+      "source": "https://www.ncbi.nlm.nih.gov/clinvar/variation/3213526/"
+     }
+    ]
+   },
+   "17-31233170-C-T": {
+    "variant_id": "17-31233170-C-T",
+    "gene": "NF1",
+    "hgvs": "NM_001042492.3:c.3665C>T",
+    "protein": "p.Pro1222Leu",
+    "consequences": [
+     "missense_variant"
+    ],
+    "zygosity": "homozygous",
+    "points": -3,
+    "category": "Likely benign",
+    "evidence": [
+     {
+      "code": "PP3_Supporting",
+      "points": 1,
+      "reason": "REVEL 0.679 (thresholds: Pejaver 2022).",
+      "source": "gnomAD v4 (REVEL)"
+     },
+     {
+      "code": "ClinVar_benign",
+      "points": -4,
+      "reason": "ClinVar VCV002161449: Benign/Likely benign (2 star(s), criteria provided, multiple submitters, no conflicts). Conditions: Cardiovascular phenotype; Hereditary cancer-predisposing syndrome; Neurofibromatosis type 1.",
+      "source": "https://www.ncbi.nlm.nih.gov/clinvar/variation/2161449/"
+     }
+    ]
+   },
+   "19-11123322-G-T": {
+    "variant_id": "19-11123322-G-T",
+    "gene": "LDLR",
+    "hgvs": "NM_000527.5:c.2289G>T",
+    "protein": "p.Glu763Asp",
+    "consequences": [
+     "missense_variant"
+    ],
+    "zygosity": "heterozygous",
+    "points": -6,
+    "category": "Likely benign",
+    "evidence": [
+     {
+      "code": "BS2_Moderate",
+      "points": -2,
+      "reason": "5 homozygous individuals in gnomAD: argues against a severe recessive disease.",
+      "source": "https://gnomad.broadinstitute.org/variant/19-11123322-G-T?dataset=gnomad_r4"
+     },
+     {
+      "code": "note",
+      "points": 0,
+      "reason": "Missense, but no REVEL score available: PP3/BP4 not applied.",
+      "source": "gnomAD v4"
+     },
+     {
+      "code": "ClinVar_benign",
+      "points": -4,
+      "reason": "ClinVar VCV000226389: Benign/Likely benign (2 star(s), criteria provided, multiple submitters, no conflicts). Conditions: Cardiovascular phenotype; Fredrickson type IIa hyperlipoproteinemia; Familial hypercholesterolemia.",
+      "source": "https://www.ncbi.nlm.nih.gov/clinvar/variation/226389/"
+     }
+    ]
+   },
+   "19-13207506-G-A": {
+    "variant_id": "19-13207506-G-A",
+    "gene": "CACNA1A",
+    "hgvs": "NM_001127222.2:c.7328C>T",
+    "protein": "p.Ala2443Val",
+    "consequences": [
+     "missense_variant"
+    ],
+    "zygosity": "homozygous",
+    "points": -4,
+    "category": "Likely benign",
+    "evidence": [
+     {
+      "code": "note",
+      "points": 0,
+      "reason": "REVEL 0.334 is in the indeterminate range.",
+      "source": "gnomAD v4 (REVEL)"
+     },
+     {
+      "code": "ClinVar_benign",
+      "points": -4,
+      "reason": "ClinVar VCV001256312: Benign/Likely benign (2 star(s), criteria provided, multiple submitters, no conflicts). Conditions: Familial hemiplegic migraine type 1; Episodic ataxia type 2; Developmental and epileptic encephalopathy, 42; Spinocerebellar ataxia type 6.",
+      "source": "https://www.ncbi.nlm.nih.gov/clinvar/variation/1256312/"
+     }
+    ]
+   },
+   "19-38504859-G-A": {
+    "variant_id": "19-38504859-G-A",
+    "gene": "RYR1",
+    "hgvs": "NM_000540.3:c.8179G>A",
+    "protein": "p.Ala2727Thr",
+    "consequences": [
+     "missense_variant"
+    ],
+    "zygosity": "homozygous",
+    "points": -4,
+    "category": "Likely benign",
+    "evidence": [
+     {
+      "code": "note",
+      "points": 0,
+      "reason": "REVEL 0.520 is in the indeterminate range.",
+      "source": "gnomAD v4 (REVEL)"
+     },
+     {
+      "code": "ClinVar_benign",
+      "points": -4,
+      "reason": "ClinVar VCV001167295: Benign/Likely benign (2 star(s), criteria provided, multiple submitters, no conflicts). Conditions: Malignant hyperthermia, susceptibility to, 1; RYR1-related disorder.",
+      "source": "https://www.ncbi.nlm.nih.gov/clinvar/variation/1167295/"
+     }
+    ]
+   },
+   "X-108655352-T-C": {
+    "variant_id": "X-108655352-T-C",
+    "gene": "COL4A5",
+    "hgvs": "NM_033380.3:c.3268T>C",
+    "protein": "p.Tyr1090His",
+    "consequences": [
+     "missense_variant"
+    ],
+    "zygosity": "hemizygous",
+    "points": -4,
+    "category": "Likely benign",
+    "evidence": [
+     {
+      "code": "PM2_Supporting",
+      "points": 1,
+      "reason": "Rare in gnomAD v4: allele frequency 1.6e-05.",
+      "source": "https://gnomad.broadinstitute.org/variant/X-108655352-T-C?dataset=gnomad_r4"
+     },
+     {
+      "code": "BP4_Supporting",
+      "points": -1,
+      "reason": "REVEL 0.210 (thresholds: Pejaver 2022).",
+      "source": "gnomAD v4 (REVEL)"
+     },
+     {
+      "code": "ClinVar_benign",
+      "points": -4,
+      "reason": "ClinVar VCV001169491: Benign/Likely benign (2 star(s), criteria provided, multiple submitters, no conflicts). Conditions: X-linked Alport syndrome.",
+      "source": "https://www.ncbi.nlm.nih.gov/clinvar/variation/1169491/"
+     }
+    ]
+   }
+  },
+  "raw": {
+   "1-94029481-C-G": {
+    "input": {
+     "variant": "1-94029481-C-G",
+     "rsid": null,
+     "filter": "PASS",
+     "genotype": "1/1",
+     "zygosity": "homozygous"
+    },
+    "vep": {
+     "ok": true,
+     "input": "1-94029481-C-G",
+     "variant_id": "1-94029481-C-G",
+     "rsid": "rs143272984",
+     "gene_symbol": "ABCA4",
+     "gene_id": "ENSG00000198691",
+     "transcript": "ENST00000370225",
+     "mane_select": "NM_000350.3",
+     "hgvsc": "ENST00000370225.4:c.4503G>C",
+     "hgvs_refseq": "NM_000350.3:c.4503G>C",
+     "hgvsp": "ENSP00000359245.3:p.Glu1501Asp",
+     "consequences": [
+      "missense_variant"
+     ],
+     "impact": "MODERATE",
+     "protein_position": 1501,
+     "amino_acids": "E/D",
+     "uniprot_id": "P78363",
+     "source": "Ensembl VEP REST (GRCh38)",
+     "cached": true
+    },
+    "gnomad": {
+     "ok": true,
+     "variant_id": "1-94029481-C-G",
+     "found": true,
+     "af": 0.0005534030810953712,
+     "allele_count": 875,
+     "allele_number": 1581126,
+     "homozygotes": 3,
+     "hemizygotes": 0,
+     "popmax_faf95": 0.009890899999999996,
+     "popmax_population": "afr",
+     "filters": [],
+     "in_silico": {
+      "cadd": 9.5,
+      "revel_max": 0.209,
+      "spliceai_ds_max": 0.01,
+      "pangolin_largest_ds": 0.01,
+      "phylop": 1.49,
+      "sift_max": 1.0,
+      "polyphen_max": 0.021
+     },
+     "url": "https://gnomad.broadinstitute.org/variant/1-94029481-C-G?dataset=gnomad_r4",
+     "source": "gnomAD v4 (exome + genome)"
+    },
+    "clinvar": {
+     "ok": true,
+     "variant_id": "1-94029481-C-G",
+     "found": true,
+     "nearby_pathogenic": [
+      {
+       "clinvar_id": "VCV001073023",
+       "title": "NM_000350.3(ABCA4):c.4501G>T (p.Glu1501Ter)",
+       "classification": "Pathogenic/Likely pathogenic",
+       "stars": 2,
+       "url": "https://www.ncbi.nlm.nih.gov/clinvar/variation/1073023/"
+      },
+      {
+       "clinvar_id": "VCV000866714",
+       "title": "NM_000350.3(ABCA4):c.4505G>T (p.Cys1502Phe)",
+       "classification": "Pathogenic/Likely pathogenic",
+       "stars": 2,
+       "url": "https://www.ncbi.nlm.nih.gov/clinvar/variation/866714/"
+      },
+      {
+       "clinvar_id": "VCV000099289",
+       "title": "NM_000350.3(ABCA4):c.4506C>A (p.Cys1502Ter)",
+       "classification": "Pathogenic",
+       "stars": 2,
+       "url": "https://www.ncbi.nlm.nih.gov/clinvar/variation/99289/"
+      }
+     ],
+     "source": "ClinVar (NCBI E-utilities)",
+     "clinvar_id": "VCV000730660",
+     "url": "https://www.ncbi.nlm.nih.gov/clinvar/variation/730660/",
+     "title": "NM_000350.3(ABCA4):c.4503G>C (p.Glu1501Asp)",
+     "classification": "Benign/Likely benign",
+     "review_status": "criteria provided, multiple submitters, no conflicts",
+     "stars": 2,
+     "last_evaluated": "2026-01-31",
+     "conditions": [],
+     "submissions": 2,
+     "match": "same position and alleles (SPDI)",
+     "other_matching_records": 0
+    }
+   },
+   "2-21010180-G-A": {
+    "input": {
+     "variant": "2-21010180-G-A",
+     "rsid": null,
+     "filter": "PASS",
+     "genotype": "0/1",
+     "zygosity": "heterozygous"
+    },
+    "vep": {
+     "ok": true,
+     "input": "2-21010180-G-A",
+     "variant_id": "2-21010180-G-A",
+     "rsid": "rs770343432",
+     "gene_symbol": "APOB",
+     "gene_id": "ENSG00000084674",
+     "transcript": "ENST00000233242",
+     "mane_select": "NM_000384.3",
+     "hgvsc": "ENST00000233242.5:c.6688C>T",
+     "hgvs_refseq": "NM_000384.3:c.6688C>T",
+     "hgvsp": "ENSP00000233242.1:p.His2230Tyr",
+     "consequences": [
+      "missense_variant"
+     ],
+     "impact": "MODERATE",
+     "protein_position": 2230,
+     "amino_acids": "H/Y",
+     "uniprot_id": "P04114",
+     "source": "Ensembl VEP REST (GRCh38)",
+     "cached": true
+    },
+    "gnomad": {
+     "ok": true,
+     "variant_id": "2-21010180-G-A",
+     "found": true,
+     "af": 4.378541145151141e-06,
+     "allele_count": 7,
+     "allele_number": 1598706,
+     "homozygotes": 0,
+     "hemizygotes": 0,
+     "popmax_faf95": 1.7510000000000003e-05,
+     "popmax_population": "afr",
+     "filters": [],
+     "in_silico": {
+      "cadd": 0.973,
+      "revel_max": 0.022,
+      "spliceai_ds_max": 0.0,
+      "pangolin_largest_ds": 0.0,
+      "phylop": 0.052,
+      "sift_max": 1.0,
+      "polyphen_max": 0.0
+     },
+     "url": "https://gnomad.broadinstitute.org/variant/2-21010180-G-A?dataset=gnomad_r4",
+     "source": "gnomAD v4 (exome + genome)"
+    },
+    "clinvar": {
+     "ok": true,
+     "variant_id": "2-21010180-G-A",
+     "found": true,
+     "nearby_pathogenic": [],
+     "source": "ClinVar (NCBI E-utilities)",
+     "clinvar_id": "VCV002446989",
+     "url": "https://www.ncbi.nlm.nih.gov/clinvar/variation/2446989/",
+     "title": "NM_000384.3(APOB):c.6688C>T (p.His2230Tyr)",
+     "classification": "Benign/Likely benign",
+     "review_status": "criteria provided, multiple submitters, no conflicts",
+     "stars": 2,
+     "last_evaluated": "2024-03-26",
+     "conditions": [
+      {
+       "name": "Cardiovascular phenotype",
+       "omim": null,
+       "mondo": null,
+       "orphanet": null
+      },
+      {
+       "name": "Familial defective apolipoprotein B-100",
+       "omim": "144010",
+       "mondo": "MONDO:0007751",
+       "orphanet": null
+      },
+      {
+       "name": "Familial hypobetalipoproteinemia 1",
+       "omim": "615558",
+       "mondo": "MONDO:0014252",
+       "orphanet": null
+      }
+     ],
+     "submissions": 2,
+     "match": "same position and alleles (SPDI)",
+     "other_matching_records": 0
+    }
+   },
+   "7-107674928-C-T": {
+    "input": {
+     "variant": "7-107674928-C-T",
+     "rsid": null,
+     "filter": "PASS",
+     "genotype": "0/1",
+     "zygosity": "heterozygous"
+    },
+    "vep": {
+     "ok": true,
+     "input": "7-107674928-C-T",
+     "variant_id": "7-107674928-C-T",
+     "rsid": "rs78330939",
+     "gene_symbol": "SLC26A4",
+     "gene_id": "ENSG00000091137",
+     "transcript": "ENST00000644269",
+     "mane_select": "NM_000441.2",
+     "hgvsc": "ENST00000644269.2:c.601-17C>T",
+     "hgvs_refseq": "NM_000441.2:c.601-17C>T",
+     "hgvsp": null,
+     "consequences": [
+      "splice_polypyrimidine_tract_variant",
+      "intron_variant"
+     ],
+     "impact": "LOW",
+     "protein_position": null,
+     "amino_acids": null,
+     "uniprot_id": "O43511",
+     "source": "Ensembl VEP REST (GRCh38)",
+     "cached": true
+    },
+    "gnomad": {
+     "ok": true,
+     "variant_id": "7-107674928-C-T",
+     "found": true,
+     "af": 0.004026707475265574,
+     "allele_count": 6494,
+     "allele_number": 1612732,
+     "homozygotes": 20,
+     "hemizygotes": 0,
+     "popmax_faf95": 0.00487534,
+     "popmax_population": "nfe",
+     "filters": [],
+     "in_silico": {
+      "cadd": 3.88,
+      "spliceai_ds_max": 0.0,
+      "pangolin_largest_ds": 0.0,
+      "phylop": 0.284
+     },
+     "url": "https://gnomad.broadinstitute.org/variant/7-107674928-C-T?dataset=gnomad_r4",
+     "source": "gnomAD v4 (exome + genome)"
+    },
+    "clinvar": {
+     "ok": true,
+     "variant_id": "7-107674928-C-T",
+     "found": true,
+     "nearby_pathogenic": [],
+     "source": "ClinVar (NCBI E-utilities)",
+     "clinvar_id": "VCV001284452",
+     "url": "https://www.ncbi.nlm.nih.gov/clinvar/variation/1284452/",
+     "title": "NM_000441.2(SLC26A4):c.601-17C>T",
+     "classification": "Benign",
+     "review_status": "criteria provided, multiple submitters, no conflicts",
+     "stars": 2,
+     "last_evaluated": "2026-06-04",
+     "conditions": [],
+     "submissions": 5,
+     "match": "same position and alleles (SPDI)",
+     "other_matching_records": 0
+    }
+   },
+   "7-107683285-G-C": {
+    "input": {
+     "variant": "7-107683285-G-C",
+     "rsid": null,
+     "filter": "PASS",
+     "genotype": "0/1",
+     "zygosity": "heterozygous"
+    },
+    "vep": {
+     "ok": true,
+     "input": "7-107683285-G-C",
+     "variant_id": "7-107683285-G-C",
+     "rsid": "rs146348818",
+     "gene_symbol": "SLC26A4",
+     "gene_id": "ENSG00000091137",
+     "transcript": "ENST00000644269",
+     "mane_select": "NM_000441.2",
+     "hgvsc": "ENST00000644269.2:c.849G>C",
+     "hgvs_refseq": "NM_000441.2:c.849G>C",
+     "hgvsp": "ENSP00000494017.1:p.Met283Ile",
+     "consequences": [
+      "missense_variant"
+     ],
+     "impact": "MODERATE",
+     "protein_position": 283,
+     "amino_acids": "M/I",
+     "uniprot_id": "O43511",
+     "source": "Ensembl VEP REST (GRCh38)",
+     "cached": true
+    },
+    "gnomad": {
+     "ok": true,
+     "variant_id": "7-107683285-G-C",
+     "found": true,
+     "af": 0.000580777684252805,
+     "allele_count": 937,
+     "allele_number": 1613354,
+     "homozygotes": 8,
+     "hemizygotes": 0,
+     "popmax_faf95": 0.008954279999999998,
+     "popmax_population": "afr",
+     "filters": [],
+     "in_silico": {
+      "cadd": 18.2,
+      "spliceai_ds_max": 0.01,
+      "pangolin_largest_ds": 0.01,
+      "phylop": 8.79,
+      "sift_max": 0.06,
+      "polyphen_max": 0.017
+     },
+     "url": "https://gnomad.broadinstitute.org/variant/7-107683285-G-C?dataset=gnomad_r4",
+     "source": "gnomAD v4 (exome + genome)"
+    },
+    "clinvar": {
+     "ok": true,
+     "variant_id": "7-107683285-G-C",
+     "found": true,
+     "nearby_pathogenic": [
+      {
+       "clinvar_id": "VCV003601787",
+       "title": "NM_000441.2(SLC26A4):c.844T>C (p.Cys282Arg)",
+       "classification": "Likely pathogenic",
+       "stars": 1,
+       "url": "https://www.ncbi.nlm.nih.gov/clinvar/variation/3601787/"
+      },
+      {
+       "clinvar_id": "VCV003594206",
+       "title": "NM_000441.2(SLC26A4):c.846T>A (p.Cys282Ter)",
+       "classification": "Likely pathogenic",
+       "stars": 1,
+       "url": "https://www.ncbi.nlm.nih.gov/clinvar/variation/3594206/"
+      },
+      {
+       "clinvar_id": "VCV000371404",
+       "title": "NM_000441.2(SLC26A4):c.858_865del (p.Lys286_Glu287insTer)",
+       "classification": "Likely pathogenic",
+       "stars": 0,
+       "url": "https://www.ncbi.nlm.nih.gov/clinvar/variation/371404/"
+      },
+      {
+       "clinvar_id": "VCV000043568",
+       "title": "NM_000441.2(SLC26A4):c.845G>A (p.Cys282Tyr)",
+       "classification": "Likely pathogenic",
+       "stars": 3,
+       "url": "https://www.ncbi.nlm.nih.gov/clinvar/variation/43568/"
+      }
+     ],
+     "source": "ClinVar (NCBI E-utilities)",
+     "clinvar_id": "VCV000165247",
+     "url": "https://www.ncbi.nlm.nih.gov/clinvar/variation/165247/",
+     "title": "NM_000441.2(SLC26A4):c.849G>C (p.Met283Ile)",
+     "classification": "Benign/Likely benign",
+     "review_status": "criteria provided, multiple submitters, no conflicts",
+     "stars": 2,
+     "last_evaluated": "2026-02-02",
+     "conditions": [],
+     "submissions": 12,
+     "match": "same position and alleles (SPDI)",
+     "other_matching_records": 0
+    }
+   },
+   "7-117591932-A-C": {
+    "input": {
+     "variant": "7-117591932-A-C",
+     "rsid": null,
+     "filter": "PASS",
+     "genotype": "0/1",
+     "zygosity": "heterozygous"
+    },
+    "vep": {
+     "ok": true,
+     "input": "7-117591932-A-C",
+     "variant_id": "7-117591932-A-C",
+     "rsid": null,
+     "gene_symbol": "CFTR",
+     "gene_id": "ENSG00000001626",
+     "transcript": "ENST00000003084",
+     "mane_select": "NM_000492.4",
+     "hgvsc": "ENST00000003084.11:c.1767-2A>C",
+     "hgvs_refseq": "NM_000492.4:c.1767-2A>C",
+     "hgvsp": null,
+     "consequences": [
+      "splice_acceptor_variant"
+     ],
+     "impact": "HIGH",
+     "protein_position": null,
+     "amino_acids": null,
+     "uniprot_id": "P13569",
+     "source": "Ensembl VEP REST (GRCh38)",
+     "cached": true
+    },
+    "gnomad": {
+     "ok": true,
+     "variant_id": "7-117591932-A-C",
+     "found": true,
+     "af": 6.420521012439118e-07,
+     "allele_count": 1,
+     "allele_number": 1557506,
+     "homozygotes": 0,
+     "hemizygotes": 0,
+     "popmax_faf95": null,
+     "popmax_population": null,
+     "filters": [],
+     "in_silico": {
+      "cadd": 32.0,
+      "spliceai_ds_max": 0.3,
+      "pangolin_largest_ds": -0.32,
+      "phylop": 6.33
+     },
+     "url": "https://gnomad.broadinstitute.org/variant/7-117591932-A-C?dataset=gnomad_r4",
+     "source": "gnomAD v4 (exome + genome)"
+    },
+    "clinvar": {
+     "ok": true,
+     "variant_id": "7-117591932-A-C",
+     "found": true,
+     "nearby_pathogenic": [
+      {
+       "clinvar_id": "VCV003067710",
+       "title": "NM_000492.4(CFTR):c.1769G>C (p.Cys590Ser)",
+       "classification": "Likely pathogenic",
+       "stars": 1,
+       "url": "https://www.ncbi.nlm.nih.gov/clinvar/variation/3067710/"
+      },
+      {
+       "clinvar_id": "VCV001705995",
+       "title": "NM_000492.4(CFTR):c.1767-2A>G",
+       "classification": "Pathogenic/Likely pathogenic",
+       "stars": 2,
+       "url": "https://www.ncbi.nlm.nih.gov/clinvar/variation/1705995/"
+      },
+      {
+       "clinvar_id": "VCV000554196",
+       "title": "NM_000492.4(CFTR):c.1767-1G>A",
+       "classification": "Likely pathogenic",
+       "stars": 1,
+       "url": "https://www.ncbi.nlm.nih.gov/clinvar/variation/554196/"
+      }
+     ],
+     "source": "ClinVar (NCBI E-utilities)",
+     "clinvar_id": "VCV004811574",
+     "url": "https://www.ncbi.nlm.nih.gov/clinvar/variation/4811574/",
+     "title": "NM_000492.4(CFTR):c.1767-2A>C",
+     "classification": "Pathogenic",
+     "review_status": "criteria provided, multiple submitters, no conflicts",
+     "stars": 2,
+     "last_evaluated": "2025-12-23",
+     "conditions": [
+      {
+       "name": "Cystic fibrosis",
+       "omim": "219700",
+       "mondo": "MONDO:0009061",
+       "orphanet": "586"
+      },
+      {
+       "name": "CFTR-related disorder",
+       "omim": null,
+       "mondo": "MONDO:7770004",
+       "orphanet": null
+      }
+     ],
+     "submissions": 2,
+     "match": "same position and alleles (SPDI)",
+     "other_matching_records": 0
+    }
+   },
+   "11-47351449-C-T": {
+    "input": {
+     "variant": "11-47351449-C-T",
+     "rsid": null,
+     "filter": "PASS",
+     "genotype": "0/1",
+     "zygosity": "heterozygous"
+    },
+    "vep": {
+     "ok": true,
+     "input": "11-47351449-C-T",
+     "variant_id": "11-47351449-C-T",
+     "rsid": "rs776834755",
+     "gene_symbol": "MYBPC3",
+     "gene_id": "ENSG00000134571",
+     "transcript": "ENST00000545968",
+     "mane_select": "NM_000256.3",
+     "hgvsc": "ENST00000545968.6:c.82G>A",
+     "hgvs_refseq": "NM_000256.3:c.82G>A",
+     "hgvsp": "ENSP00000442795.1:p.Val28Met",
+     "consequences": [
+      "missense_variant"
+     ],
+     "impact": "MODERATE",
+     "protein_position": 28,
+     "amino_acids": "V/M",
+     "uniprot_id": "Q14896",
+     "source": "Ensembl VEP REST (GRCh38)",
+     "cached": true
+    },
+    "gnomad": {
+     "ok": true,
+     "variant_id": "11-47351449-C-T",
+     "found": true,
+     "af": 8.795601450712817e-05,
+     "allele_count": 141,
+     "allele_number": 1603074,
+     "homozygotes": 3,
+     "hemizygotes": 0,
+     "popmax_faf95": 0.0010921299999999998,
+     "popmax_population": "sas",
+     "filters": [],
+     "in_silico": {
+      "cadd": 22.5,
+      "revel_max": 0.184,
+      "spliceai_ds_max": 0.0,
+      "pangolin_largest_ds": 0.01,
+      "phylop": 0.547,
+      "sift_max": 0.03,
+      "polyphen_max": 0.58
+     },
+     "url": "https://gnomad.broadinstitute.org/variant/11-47351449-C-T?dataset=gnomad_r4",
+     "source": "gnomAD v4 (exome + genome)"
+    },
+    "clinvar": {
+     "ok": true,
+     "variant_id": "11-47351449-C-T",
+     "found": true,
+     "nearby_pathogenic": [
+      {
+       "clinvar_id": "VCV003076035",
+       "title": "NM_000256.3(MYBPC3):c.77dup (p.Ala27fs)",
+       "classification": "Pathogenic",
+       "stars": 1,
+       "url": "https://www.ncbi.nlm.nih.gov/clinvar/variation/3076035/"
+      },
+      {
+       "clinvar_id": "VCV001333568",
+       "title": "NM_000256.3(MYBPC3):c.86del (p.Phe29fs)",
+       "classification": "Pathogenic/Likely pathogenic",
+       "stars": 2,
+       "url": "https://www.ncbi.nlm.nih.gov/clinvar/variation/1333568/"
+      }
+     ],
+     "source": "ClinVar (NCBI E-utilities)",
+     "clinvar_id": "VCV000215678",
+     "url": "https://www.ncbi.nlm.nih.gov/clinvar/variation/215678/",
+     "title": "NM_000256.3(MYBPC3):c.82G>A (p.Val28Met)",
+     "classification": "Benign/Likely benign",
+     "review_status": "criteria provided, multiple submitters, no conflicts",
+     "stars": 2,
+     "last_evaluated": "2025-11-08",
+     "conditions": [
+      {
+       "name": "Cardiovascular phenotype",
+       "omim": null,
+       "mondo": null,
+       "orphanet": null
+      },
+      {
+       "name": "Hypertrophic cardiomyopathy 4",
+       "omim": "115197",
+       "mondo": "MONDO:0007268",
+       "orphanet": null
+      },
+      {
+       "name": "Left ventricular noncompaction 10",
+       "omim": "615396",
+       "mondo": "MONDO:0014163",
+       "orphanet": "54260"
+      },
+      {
+       "name": "Cardiomyopathy",
+       "omim": null,
+       "mondo": "MONDO:0004994",
+       "orphanet": "167848"
+      },
+      {
+       "name": "Hypertrophic cardiomyopathy 4",
+       "omim": "115197",
+       "mondo": "MONDO:0007268",
+       "orphanet": null
+      },
+      {
+       "name": "Hypertrophic cardiomyopathy",
+       "omim": null,
+       "mondo": "MONDO:0005045",
+       "orphanet": "217569"
+      }
+     ],
+     "submissions": 9,
+     "match": "same position and alleles (SPDI)",
+     "other_matching_records": 0
+    }
+   },
+   "12-102843781-T-C": {
+    "input": {
+     "variant": "12-102843781-T-C",
+     "rsid": null,
+     "filter": "PASS",
+     "genotype": "0/1",
+     "zygosity": "heterozygous"
+    },
+    "vep": {
+     "ok": true,
+     "input": "12-102843781-T-C",
+     "variant_id": "12-102843781-T-C",
+     "rsid": null,
+     "gene_symbol": "PAH",
+     "gene_id": "ENSG00000171759",
+     "transcript": "ENST00000553106",
+     "mane_select": "NM_000277.3",
+     "hgvsc": "ENST00000553106.6:c.1066-2A>G",
+     "hgvs_refseq": "NM_000277.3:c.1066-2A>G",
+     "hgvsp": null,
+     "consequences": [
+      "splice_acceptor_variant"
+     ],
+     "impact": "HIGH",
+     "protein_position": null,
+     "amino_acids": null,
+     "uniprot_id": "P00439",
+     "source": "Ensembl VEP REST (GRCh38)",
+     "cached": true
+    },
+    "gnomad": {
+     "ok": true,
+     "variant_id": "12-102843781-T-C",
+     "found": true,
+     "af": 1.2394138563990317e-06,
+     "allele_count": 2,
+     "allele_number": 1613666,
+     "homozygotes": 0,
+     "hemizygotes": 0,
+     "popmax_faf95": 2.8000000000000007e-07,
+     "popmax_population": "nfe",
+     "filters": [],
+     "in_silico": {
+      "cadd": 32.0,
+      "spliceai_ds_max": 0.8,
+      "pangolin_largest_ds": -0.83,
+      "phylop": 6.35
+     },
+     "url": "https://gnomad.broadinstitute.org/variant/12-102843781-T-C?dataset=gnomad_r4",
+     "source": "gnomAD v4 (exome + genome)"
+    },
+    "clinvar": {
+     "ok": true,
+     "variant_id": "12-102843781-T-C",
+     "found": true,
+     "nearby_pathogenic": [
+      {
+       "clinvar_id": "VCV001327555",
+       "title": "NM_000277.3(PAH):c.1066-7C>A",
+       "classification": "Likely pathogenic",
+       "stars": 3,
+       "url": "https://www.ncbi.nlm.nih.gov/clinvar/variation/1327555/"
+      },
+      {
+       "clinvar_id": "VCV000872842",
+       "title": "NM_000277.3(PAH):c.1066-1G>T",
+       "classification": "Pathogenic",
+       "stars": 3,
+       "url": "https://www.ncbi.nlm.nih.gov/clinvar/variation/872842/"
+      },
+      {
+       "clinvar_id": "VCV000872841",
+       "title": "NM_000277.3(PAH):c.1066-1G>C",
+       "classification": "Pathogenic",
+       "stars": 3,
+       "url": "https://www.ncbi.nlm.nih.gov/clinvar/variation/872841/"
+      },
+      {
+       "clinvar_id": "VCV000552458",
+       "title": "NM_000277.3(PAH):c.1069T>C (p.Cys357Arg)",
+       "classification": "Pathogenic/Likely pathogenic",
+       "stars": 2,
+       "url": "https://www.ncbi.nlm.nih.gov/clinvar/variation/552458/"
+      },
+      {
+       "clinvar_id": "VCV000120258",
+       "title": "NM_000277.3(PAH):c.1066-2A>T",
+       "classification": "Pathogenic",
+       "stars": 3,
+       "url": "https://www.ncbi.nlm.nih.gov/clinvar/variation/120258/"
+      }
+     ],
+     "source": "ClinVar (NCBI E-utilities)",
+     "clinvar_id": "VCV004818085",
+     "url": "https://www.ncbi.nlm.nih.gov/clinvar/variation/4818085/",
+     "title": "NM_000277.3(PAH):c.1066-2A>G",
+     "classification": "Pathogenic/Likely pathogenic",
+     "review_status": "criteria provided, multiple submitters, no conflicts",
+     "stars": 2,
+     "last_evaluated": "2024-11-19",
+     "conditions": [
+      {
+       "name": "Phenylketonuria",
+       "omim": "261600",
+       "mondo": "MONDO:0009861",
+       "orphanet": "716"
+      }
+     ],
+     "submissions": 2,
+     "match": "same position and alleles (SPDI)",
+     "other_matching_records": 0
+    }
+   },
+   "13-20189193-C-A": {
+    "input": {
+     "variant": "13-20189193-C-A",
+     "rsid": null,
+     "filter": "PASS",
+     "genotype": "0/1",
+     "zygosity": "heterozygous"
+    },
+    "vep": {
+     "ok": true,
+     "input": "13-20189193-C-A",
+     "variant_id": "13-20189193-C-A",
+     "rsid": null,
+     "gene_symbol": "GJB2",
+     "gene_id": "ENSG00000165474",
+     "transcript": "ENST00000382848",
+     "mane_select": "NM_004004.6",
+     "hgvsc": "ENST00000382848.5:c.389G>T",
+     "hgvs_refseq": "NM_004004.6:c.389G>T",
+     "hgvsp": "ENSP00000372299.4:p.Gly130Val",
+     "consequences": [
+      "missense_variant"
+     ],
+     "impact": "MODERATE",
+     "protein_position": 130,
+     "amino_acids": "G/V",
+     "uniprot_id": "P29033",
+     "source": "Ensembl VEP REST (GRCh38)",
+     "cached": true
+    },
+    "gnomad": {
+     "ok": true,
+     "variant_id": "13-20189193-C-A",
+     "found": false,
+     "af": 0.0,
+     "allele_count": 0,
+     "homozygotes": 0,
+     "url": "https://gnomad.broadinstitute.org/variant/13-20189193-C-A?dataset=gnomad_r4",
+     "source": "gnomAD v4",
+     "note": "Not in gnomAD v4: never observed (or the region is poorly covered)."
+    },
+    "clinvar": {
+     "ok": true,
+     "variant_id": "13-20189193-C-A",
+     "found": true,
+     "nearby_pathogenic": [
+      {
+       "clinvar_id": "VCV004919330",
+       "title": "NM_004004.6(GJB2):c.389G>A (p.Gly130Asp)",
+       "classification": "Likely pathogenic",
+       "stars": 1,
+       "url": "https://www.ncbi.nlm.nih.gov/clinvar/variation/4919330/"
+      },
+      {
+       "clinvar_id": "VCV003376884",
+       "title": "NM_004004.6(GJB2):c.388G>C (p.Gly130Arg)",
+       "classification": "Likely pathogenic",
+       "stars": 2,
+       "url": "https://www.ncbi.nlm.nih.gov/clinvar/variation/3376884/"
+      },
+      {
+       "clinvar_id": "VCV000225223",
+       "title": "NM_004004.6(GJB2):c.385G>T (p.Glu129Ter)",
+       "classification": "Pathogenic",
+       "stars": 2,
+       "url": "https://www.ncbi.nlm.nih.gov/clinvar/variation/225223/"
+      }
+     ],
+     "source": "ClinVar (NCBI E-utilities)",
+     "clinvar_id": "VCV003721206",
+     "url": "https://www.ncbi.nlm.nih.gov/clinvar/variation/3721206/",
+     "title": "NM_004004.6(GJB2):c.389G>T (p.Gly130Val)",
+     "classification": "Pathogenic",
+     "review_status": "criteria provided, multiple submitters, no conflicts",
+     "stars": 2,
+     "last_evaluated": "2026-03-11",
+     "conditions": [
+      {
+       "name": "Inborn genetic diseases",
+       "omim": null,
+       "mondo": null,
+       "orphanet": null
+      },
+      {
+       "name": "Autosomal recessive nonsyndromic hearing loss 1A",
+       "omim": "220290",
+       "mondo": "MONDO:0009076",
+       "orphanet": "90636"
+      },
+      {
+       "name": "Non-syndromic genetic hearing loss",
+       "omim": null,
+       "mondo": "MONDO:0019497",
+       "orphanet": "87884"
+      }
+     ],
+     "submissions": 4,
+     "match": "same position and alleles (SPDI)",
+     "other_matching_records": 0
+    }
+   },
+   "14-23419566-T-C": {
+    "input": {
+     "variant": "14-23419566-T-C",
+     "rsid": null,
+     "filter": "PASS",
+     "genotype": "0/1",
+     "zygosity": "heterozygous"
+    },
+    "vep": {
+     "ok": true,
+     "input": "14-23419566-T-C",
+     "variant_id": "14-23419566-T-C",
+     "rsid": "rs574005462",
+     "gene_symbol": "MYH7",
+     "gene_id": "ENSG00000092054",
+     "transcript": "ENST00000355349",
+     "mane_select": "NM_000257.4",
+     "hgvsc": "ENST00000355349.4:c.3770A>G",
+     "hgvs_refseq": "NM_000257.4:c.3770A>G",
+     "hgvsp": "ENSP00000347507.3:p.Asn1257Ser",
+     "consequences": [
+      "missense_variant"
+     ],
+     "impact": "MODERATE",
+     "protein_position": 1257,
+     "amino_acids": "N/S",
+     "uniprot_id": "P12883",
+     "source": "Ensembl VEP REST (GRCh38)",
+     "cached": true
+    },
+    "gnomad": {
+     "ok": true,
+     "variant_id": "14-23419566-T-C",
+     "found": true,
+     "af": 0.0001356921040826594,
+     "allele_count": 219,
+     "allele_number": 1613948,
+     "homozygotes": 4,
+     "hemizygotes": 0,
+     "popmax_faf95": 0.00205996,
+     "popmax_population": "sas",
+     "filters": [],
+     "in_silico": {
+      "cadd": 15.8,
+      "revel_max": 0.293,
+      "spliceai_ds_max": 0.0,
+      "pangolin_largest_ds": 0.01,
+      "phylop": 5.97,
+      "sift_max": 1.0,
+      "polyphen_max": 0.031
+     },
+     "url": "https://gnomad.broadinstitute.org/variant/14-23419566-T-C?dataset=gnomad_r4",
+     "source": "gnomAD v4 (exome + genome)"
+    },
+    "clinvar": {
+     "ok": true,
+     "variant_id": "14-23419566-T-C",
+     "found": true,
+     "nearby_pathogenic": [],
+     "source": "ClinVar (NCBI E-utilities)",
+     "clinvar_id": "VCV000188628",
+     "url": "https://www.ncbi.nlm.nih.gov/clinvar/variation/188628/",
+     "title": "NM_000257.4(MYH7):c.3770A>G (p.Asn1257Ser)",
+     "classification": "Benign",
+     "review_status": "reviewed by expert panel",
+     "stars": 3,
+     "last_evaluated": "2025-11-11",
+     "conditions": [
+      {
+       "name": "Hypertrophic cardiomyopathy",
+       "omim": null,
+       "mondo": "MONDO:0005045",
+       "orphanet": "217569"
+      }
+     ],
+     "submissions": 16,
+     "match": "same position and alleles (SPDI)",
+     "other_matching_records": 0
+    }
+   },
+   "15-40176672-C-T": {
+    "input": {
+     "variant": "15-40176672-C-T",
+     "rsid": null,
+     "filter": "PASS",
+     "genotype": "0/1",
+     "zygosity": "heterozygous"
+    },
+    "vep": {
+     "ok": true,
+     "input": "15-40176672-C-T",
+     "variant_id": "15-40176672-C-T",
+     "rsid": "rs28989186",
+     "gene_symbol": "BUB1B",
+     "gene_id": "ENSG00000156970",
+     "transcript": "ENST00000287598",
+     "mane_select": "NM_001211.6",
+     "hgvsc": "ENST00000287598.11:c.580C>T",
+     "hgvs_refseq": "NM_001211.6:c.580C>T",
+     "hgvsp": "ENSP00000287598.7:p.Arg194Ter",
+     "consequences": [
+      "stop_gained",
+      "splice_region_variant"
+     ],
+     "impact": "HIGH",
+     "protein_position": 194,
+     "amino_acids": "R/*",
+     "uniprot_id": "O60566",
+     "source": "Ensembl VEP REST (GRCh38)",
+     "cached": true
+    },
+    "gnomad": {
+     "ok": true,
+     "variant_id": "15-40176672-C-T",
+     "found": true,
+     "af": 6.19724594390253e-06,
+     "allele_count": 10,
+     "allele_number": 1613620,
+     "homozygotes": 0,
+     "hemizygotes": 0,
+     "popmax_faf95": 3.6500000000000006e-06,
+     "popmax_population": "sas",
+     "filters": [],
+     "in_silico": {
+      "cadd": 35.0,
+      "spliceai_ds_max": 0.13,
+      "pangolin_largest_ds": -0.06,
+      "phylop": 2.5
+     },
+     "url": "https://gnomad.broadinstitute.org/variant/15-40176672-C-T?dataset=gnomad_r4",
+     "source": "gnomAD v4 (exome + genome)"
+    },
+    "clinvar": {
+     "ok": true,
+     "variant_id": "15-40176672-C-T",
+     "found": true,
+     "nearby_pathogenic": [
+      {
+       "clinvar_id": "VCV001510796",
+       "title": "NM_001211.6(BUB1B):c.581+1G>T",
+       "classification": "Likely pathogenic",
+       "stars": 1,
+       "url": "https://www.ncbi.nlm.nih.gov/clinvar/variation/1510796/"
+      },
+      {
+       "clinvar_id": "VCV000947291",
+       "title": "NM_001211.6(BUB1B):c.578del (p.His193fs)",
+       "classification": "Pathogenic",
+       "stars": 1,
+       "url": "https://www.ncbi.nlm.nih.gov/clinvar/variation/947291/"
+      }
+     ],
+     "source": "ClinVar (NCBI E-utilities)",
+     "clinvar_id": "VCV000006760",
+     "url": "https://www.ncbi.nlm.nih.gov/clinvar/variation/6760/",
+     "title": "NM_001211.6(BUB1B):c.580C>T (p.Arg194Ter)",
+     "classification": "Pathogenic/Likely pathogenic",
+     "review_status": "criteria provided, multiple submitters, no conflicts",
+     "stars": 2,
+     "last_evaluated": "2025-08-30",
+     "conditions": [
+      {
+       "name": "Mosaic variegated aneuploidy syndrome 1",
+       "omim": "257300",
+       "mondo": "MONDO:0009759",
+       "orphanet": "1052"
+      }
+     ],
+     "submissions": 5,
+     "match": "same position and alleles (SPDI)",
+     "other_matching_records": 0
+    }
+   },
+   "15-40206281-TT-T": {
+    "input": {
+     "variant": "15-40206281-TT-T",
+     "rsid": null,
+     "filter": "PASS",
+     "genotype": "0/1",
+     "zygosity": "heterozygous"
+    },
+    "vep": {
+     "ok": true,
+     "input": "15-40206281-TT-T",
+     "variant_id": "15-40206281-TT-T",
+     "rsid": null,
+     "gene_symbol": "BUB1B",
+     "gene_id": "ENSG00000156970",
+     "transcript": "ENST00000287598",
+     "mane_select": "NM_001211.6",
+     "hgvsc": "ENST00000287598.11:c.1833del",
+     "hgvs_refseq": "NM_001211.6:c.1833del",
+     "hgvsp": "ENSP00000287598.7:p.Phe611LeufsTer15",
+     "consequences": [
+      "frameshift_variant"
+     ],
+     "impact": "HIGH",
+     "protein_position": 611,
+     "amino_acids": "F/X",
+     "uniprot_id": "O60566",
+     "source": "Ensembl VEP REST (GRCh38)",
+     "cached": true
+    },
+    "gnomad": {
+     "ok": true,
+     "variant_id": "15-40206281-TT-T",
+     "found": false,
+     "af": 0.0,
+     "allele_count": 0,
+     "homozygotes": 0,
+     "url": "https://gnomad.broadinstitute.org/variant/15-40206281-TT-T?dataset=gnomad_r4",
+     "source": "gnomAD v4",
+     "note": "Not in gnomAD v4: never observed (or the region is poorly covered)."
+    },
+    "clinvar": {
+     "ok": true,
+     "variant_id": "15-40206281-TT-T",
+     "found": true,
+     "nearby_pathogenic": [],
+     "source": "ClinVar (NCBI E-utilities)",
+     "clinvar_id": "VCV000006768",
+     "url": "https://www.ncbi.nlm.nih.gov/clinvar/variation/6768/",
+     "title": "NM_001211.6(BUB1B):c.1833del (p.Phe611fs)",
+     "classification": "Pathogenic; Affects",
+     "review_status": "no assertion criteria provided",
+     "stars": 0,
+     "last_evaluated": "2006-02-15",
+     "conditions": [
+      {
+       "name": "Premature chromatid separation trait",
+       "omim": "176430",
+       "mondo": "MONDO:0008304",
+       "orphanet": null
+      },
+      {
+       "name": "Mosaic variegated aneuploidy syndrome 1",
+       "omim": "257300",
+       "mondo": "MONDO:0009759",
+       "orphanet": "1052"
+      }
+     ],
+     "submissions": 2,
+     "match": "same HGVS on the MANE transcript",
+     "other_matching_records": 0
+    }
+   },
+   "15-89323504-C-T": {
+    "input": {
+     "variant": "15-89323504-C-T",
+     "rsid": null,
+     "filter": "PASS",
+     "genotype": "1/1",
+     "zygosity": "homozygous"
+    },
+    "vep": {
+     "ok": true,
+     "input": "15-89323504-C-T",
+     "variant_id": "15-89323504-C-T",
+     "rsid": "rs185645212",
+     "gene_symbol": "POLG",
+     "gene_id": "ENSG00000140521",
+     "transcript": "ENST00000268124",
+     "mane_select": "NM_002693.3",
+     "hgvsc": "ENST00000268124.11:c.2165G>A",
+     "hgvs_refseq": "NM_002693.3:c.2165G>A",
+     "hgvsp": "ENSP00000268124.5:p.Arg722His",
+     "consequences": [
+      "missense_variant"
+     ],
+     "impact": "MODERATE",
+     "protein_position": 722,
+     "amino_acids": "R/H",
+     "uniprot_id": "P54098",
+     "source": "Ensembl VEP REST (GRCh38)",
+     "cached": true
+    },
+    "gnomad": {
+     "ok": true,
+     "variant_id": "15-89323504-C-T",
+     "found": true,
+     "af": 0.00040475710843013927,
+     "allele_count": 651,
+     "allele_number": 1608372,
+     "homozygotes": 7,
+     "hemizygotes": 0,
+     "popmax_faf95": 2.5480000000000003e-05,
+     "popmax_population": "afr",
+     "filters": [],
+     "in_silico": {
+      "cadd": 16.4,
+      "revel_max": 0.559,
+      "spliceai_ds_max": 0.04,
+      "pangolin_largest_ds": -0.1,
+      "phylop": 2.72,
+      "sift_max": 0.15,
+      "polyphen_max": 0.0
+     },
+     "url": "https://gnomad.broadinstitute.org/variant/15-89323504-C-T?dataset=gnomad_r4",
+     "source": "gnomAD v4 (exome + genome)"
+    },
+    "clinvar": {
+     "ok": true,
+     "variant_id": "15-89323504-C-T",
+     "found": true,
+     "nearby_pathogenic": [],
+     "source": "ClinVar (NCBI E-utilities)",
+     "clinvar_id": "VCV000381518",
+     "url": "https://www.ncbi.nlm.nih.gov/clinvar/variation/381518/",
+     "title": "NM_002693.3(POLG):c.2165G>A (p.Arg722His)",
+     "classification": "Benign/Likely benign",
+     "review_status": "criteria provided, multiple submitters, no conflicts",
+     "stars": 2,
+     "last_evaluated": "2026-02-03",
+     "conditions": [
+      {
+       "name": "Progressive sclerosing poliodystrophy",
+       "omim": "203700",
+       "mondo": "MONDO:0008758",
+       "orphanet": "726"
+      }
+     ],
+     "submissions": 3,
+     "match": "same position and alleles (SPDI)",
+     "other_matching_records": 0
+    }
+   },
+   "15-89323524-C-T": {
+    "input": {
+     "variant": "15-89323524-C-T",
+     "rsid": null,
+     "filter": "PASS",
+     "genotype": "1/1",
+     "zygosity": "homozygous"
+    },
+    "vep": {
+     "ok": true,
+     "input": "15-89323524-C-T",
+     "variant_id": "15-89323524-C-T",
+     "rsid": "rs763930501",
+     "gene_symbol": "POLG",
+     "gene_id": "ENSG00000140521",
+     "transcript": "ENST00000268124",
+     "mane_select": "NM_002693.3",
+     "hgvsc": "ENST00000268124.11:c.2158-13G>A",
+     "hgvs_refseq": "NM_002693.3:c.2158-13G>A",
+     "hgvsp": null,
+     "consequences": [
+      "splice_polypyrimidine_tract_variant",
+      "intron_variant"
+     ],
+     "impact": "LOW",
+     "protein_position": null,
+     "amino_acids": null,
+     "uniprot_id": "P54098",
+     "source": "Ensembl VEP REST (GRCh38)",
+     "cached": true
+    },
+    "gnomad": {
+     "ok": true,
+     "variant_id": "15-89323524-C-T",
+     "found": true,
+     "af": 7.82843208248036e-06,
+     "allele_count": 12,
+     "allele_number": 1532874,
+     "homozygotes": 0,
+     "hemizygotes": 0,
+     "popmax_faf95": 8.317999999999999e-05,
+     "popmax_population": "afr",
+     "filters": [],
+     "in_silico": {
+      "cadd": 17.1,
+      "spliceai_ds_max": 0.03,
+      "pangolin_largest_ds": 0.01,
+      "phylop": 2.5
+     },
+     "url": "https://gnomad.broadinstitute.org/variant/15-89323524-C-T?dataset=gnomad_r4",
+     "source": "gnomAD v4 (exome + genome)"
+    },
+    "clinvar": {
+     "ok": true,
+     "variant_id": "15-89323524-C-T",
+     "found": true,
+     "nearby_pathogenic": [],
+     "source": "ClinVar (NCBI E-utilities)",
+     "clinvar_id": "VCV001290884",
+     "url": "https://www.ncbi.nlm.nih.gov/clinvar/variation/1290884/",
+     "title": "NM_002693.3(POLG):c.2158-13G>A",
+     "classification": "Benign/Likely benign",
+     "review_status": "criteria provided, multiple submitters, no conflicts",
+     "stars": 2,
+     "last_evaluated": "2025-07-15",
+     "conditions": [
+      {
+       "name": "Progressive sclerosing poliodystrophy",
+       "omim": "203700",
+       "mondo": "MONDO:0008758",
+       "orphanet": "726"
+      }
+     ],
+     "submissions": 2,
+     "match": "same position and alleles (SPDI)",
+     "other_matching_records": 0
+    }
+   },
+   "16-2102857-G-C": {
+    "input": {
+     "variant": "16-2102857-G-C",
+     "rsid": null,
+     "filter": "PASS",
+     "genotype": "1/1",
+     "zygosity": "homozygous"
+    },
+    "vep": {
+     "ok": true,
+     "input": "16-2102857-G-C",
+     "variant_id": "16-2102857-G-C",
+     "rsid": "rs200520583",
+     "gene_symbol": "PKD1",
+     "gene_id": "ENSG00000008710",
+     "transcript": "ENST00000262304",
+     "mane_select": "NM_001009944.3",
+     "hgvsc": "ENST00000262304.9:c.8905C>G",
+     "hgvs_refseq": "NM_001009944.3:c.8905C>G",
+     "hgvsp": "ENSP00000262304.4:p.Gln2969Glu",
+     "consequences": [
+      "missense_variant"
+     ],
+     "impact": "MODERATE",
+     "protein_position": 2969,
+     "amino_acids": "Q/E",
+     "uniprot_id": "P98161",
+     "source": "Ensembl VEP REST (GRCh38)",
+     "cached": true
+    },
+    "gnomad": {
+     "ok": true,
+     "variant_id": "16-2102857-G-C",
+     "found": true,
+     "af": 0.0003051197201706154,
+     "allele_count": 485,
+     "allele_number": 1589540,
+     "homozygotes": 3,
+     "hemizygotes": 0,
+     "popmax_faf95": 8.566e-05,
+     "popmax_population": "nfe",
+     "filters": [],
+     "in_silico": {
+      "cadd": 0.02,
+      "revel_max": 0.058,
+      "spliceai_ds_max": 0.0,
+      "pangolin_largest_ds": 0.0,
+      "phylop": 0.114,
+      "sift_max": 1.0,
+      "polyphen_max": 0.0
+     },
+     "url": "https://gnomad.broadinstitute.org/variant/16-2102857-G-C?dataset=gnomad_r4",
+     "source": "gnomAD v4 (exome + genome)"
+    },
+    "clinvar": {
+     "ok": true,
+     "variant_id": "16-2102857-G-C",
+     "found": true,
+     "nearby_pathogenic": [
+      {
+       "clinvar_id": "VCV003062015",
+       "title": "NM_001009944.3(PKD1):c.8909del (p.Gly2970fs)",
+       "classification": "Pathogenic/Likely pathogenic",
+       "stars": 2,
+       "url": "https://www.ncbi.nlm.nih.gov/clinvar/variation/3062015/"
+      },
+      {
+       "clinvar_id": "VCV002506237",
+       "title": "NM_001009944.3(PKD1):c.8900C>G (p.Ser2967Ter)",
+       "classification": "Pathogenic",
+       "stars": 1,
+       "url": "https://www.ncbi.nlm.nih.gov/clinvar/variation/2506237/"
+      },
+      {
+       "clinvar_id": "VCV000440091",
+       "title": "NM_001009944.3(PKD1):c.8905C>T (p.Gln2969Ter)",
+       "classification": "Pathogenic",
+       "stars": 2,
+       "url": "https://www.ncbi.nlm.nih.gov/clinvar/variation/440091/"
+      }
+     ],
+     "source": "ClinVar (NCBI E-utilities)",
+     "clinvar_id": "VCV003213526",
+     "url": "https://www.ncbi.nlm.nih.gov/clinvar/variation/3213526/",
+     "title": "NM_001009944.3(PKD1):c.8905C>G (p.Gln2969Glu)",
+     "classification": "Benign/Likely benign",
+     "review_status": "criteria provided, multiple submitters, no conflicts",
+     "stars": 2,
+     "last_evaluated": "2025-02-16",
+     "conditions": [
+      {
+       "name": "Inborn genetic diseases",
+       "omim": null,
+       "mondo": null,
+       "orphanet": null
+      }
+     ],
+     "submissions": 3,
+     "match": "same position and alleles (SPDI)",
+     "other_matching_records": 0
+    }
+   },
+   "17-31233170-C-T": {
+    "input": {
+     "variant": "17-31233170-C-T",
+     "rsid": null,
+     "filter": "PASS",
+     "genotype": "1/1",
+     "zygosity": "homozygous"
+    },
+    "vep": {
+     "ok": true,
+     "input": "17-31233170-C-T",
+     "variant_id": "17-31233170-C-T",
+     "rsid": "rs772745260",
+     "gene_symbol": "NF1",
+     "gene_id": "ENSG00000196712",
+     "transcript": "ENST00000358273",
+     "mane_select": "NM_001042492.3",
+     "hgvsc": "ENST00000358273.9:c.3665C>T",
+     "hgvs_refseq": "NM_001042492.3:c.3665C>T",
+     "hgvsp": "ENSP00000351015.4:p.Pro1222Leu",
+     "consequences": [
+      "missense_variant"
+     ],
+     "impact": "MODERATE",
+     "protein_position": 1222,
+     "amino_acids": "P/L",
+     "uniprot_id": "P21359",
+     "source": "Ensembl VEP REST (GRCh38)",
+     "cached": true
+    },
+    "gnomad": {
+     "ok": true,
+     "variant_id": "17-31233170-C-T",
+     "found": true,
+     "af": 1.3630916902213041e-05,
+     "allele_count": 22,
+     "allele_number": 1613978,
+     "homozygotes": 2,
+     "hemizygotes": 0,
+     "popmax_faf95": 0.00016267999999999998,
+     "popmax_population": "sas",
+     "filters": [],
+     "in_silico": {
+      "cadd": 26.0,
+      "revel_max": 0.679,
+      "spliceai_ds_max": 0.0,
+      "pangolin_largest_ds": 0.0,
+      "phylop": 8.9,
+      "sift_max": 0.0,
+      "polyphen_max": 0.661
+     },
+     "url": "https://gnomad.broadinstitute.org/variant/17-31233170-C-T?dataset=gnomad_r4",
+     "source": "gnomAD v4 (exome + genome)"
+    },
+    "clinvar": {
+     "ok": true,
+     "variant_id": "17-31233170-C-T",
+     "found": true,
+     "nearby_pathogenic": [
+      {
+       "clinvar_id": "VCV004719642",
+       "title": "NM_001042492.3(NF1):c.3665_3666del (p.Pro1222fs)",
+       "classification": "Pathogenic",
+       "stars": 1,
+       "url": "https://www.ncbi.nlm.nih.gov/clinvar/variation/4719642/"
+      },
+      {
+       "clinvar_id": "VCV004018322",
+       "title": "NM_001042492.3(NF1):c.3671_3674dup (p.Met1225fs)",
+       "classification": "Pathogenic",
+       "stars": 1,
+       "url": "https://www.ncbi.nlm.nih.gov/clinvar/variation/4018322/"
+      },
+      {
+       "clinvar_id": "VCV001801648",
+       "title": "NM_001042492.3(NF1):c.3669_3687del (p.Ile1223fs)",
+       "classification": "Pathogenic",
+       "stars": 0,
+       "url": "https://www.ncbi.nlm.nih.gov/clinvar/variation/1801648/"
+      },
+      {
+       "clinvar_id": "VCV001733703",
+       "title": "NM_001042492.3(NF1):c.3662del (p.Leu1221fs)",
+       "classification": "Pathogenic",
+       "stars": 1,
+       "url": "https://www.ncbi.nlm.nih.gov/clinvar/variation/1733703/"
+      },
+      {
+       "clinvar_id": "VCV000843506",
+       "title": "NM_001042492.3(NF1):c.3662T>G (p.Leu1221Arg)",
+       "classification": "Pathogenic",
+       "stars": 2,
+       "url": "https://www.ncbi.nlm.nih.gov/clinvar/variation/843506/"
+      }
+     ],
+     "source": "ClinVar (NCBI E-utilities)",
+     "clinvar_id": "VCV002161449",
+     "url": "https://www.ncbi.nlm.nih.gov/clinvar/variation/2161449/",
+     "title": "NM_001042492.3(NF1):c.3665C>T (p.Pro1222Leu)",
+     "classification": "Benign/Likely benign",
+     "review_status": "criteria provided, multiple submitters, no conflicts",
+     "stars": 2,
+     "last_evaluated": "2023-05-23",
+     "conditions": [
+      {
+       "name": "Cardiovascular phenotype",
+       "omim": null,
+       "mondo": null,
+       "orphanet": null
+      },
+      {
+       "name": "Hereditary cancer-predisposing syndrome",
+       "omim": null,
+       "mondo": "MONDO:0015356",
+       "orphanet": "140162"
+      },
+      {
+       "name": "Neurofibromatosis type 1",
+       "omim": "162200",
+       "mondo": "MONDO:0018975",
+       "orphanet": "636"
+      }
+     ],
+     "submissions": 2,
+     "match": "same position and alleles (SPDI)",
+     "other_matching_records": 0
+    }
+   },
+   "19-11123322-G-T": {
+    "input": {
+     "variant": "19-11123322-G-T",
+     "rsid": null,
+     "filter": "PASS",
+     "genotype": "0/1",
+     "zygosity": "heterozygous"
+    },
+    "vep": {
+     "ok": true,
+     "input": "19-11123322-G-T",
+     "variant_id": "19-11123322-G-T",
+     "rsid": "rs774698247",
+     "gene_symbol": "LDLR",
+     "gene_id": "ENSG00000130164",
+     "transcript": "ENST00000558518",
+     "mane_select": "NM_000527.5",
+     "hgvsc": "ENST00000558518.6:c.2289G>T",
+     "hgvs_refseq": "NM_000527.5:c.2289G>T",
+     "hgvsp": "ENSP00000454071.1:p.Glu763Asp",
+     "consequences": [
+      "missense_variant"
+     ],
+     "impact": "MODERATE",
+     "protein_position": 763,
+     "amino_acids": "E/D",
+     "uniprot_id": "P01130",
+     "source": "Ensembl VEP REST (GRCh38)",
+     "cached": true
+    },
+    "gnomad": {
+     "ok": true,
+     "variant_id": "19-11123322-G-T",
+     "found": true,
+     "af": 0.00012886470197559502,
+     "allele_count": 208,
+     "allele_number": 1614096,
+     "homozygotes": 5,
+     "hemizygotes": 0,
+     "popmax_faf95": 0.0019467199999999994,
+     "popmax_population": "sas",
+     "filters": [],
+     "in_silico": {
+      "cadd": 12.1,
+      "spliceai_ds_max": 0.0,
+      "pangolin_largest_ds": 0.01,
+      "phylop": 3.38,
+      "sift_max": 0.18,
+      "polyphen_max": 0.276
+     },
+     "url": "https://gnomad.broadinstitute.org/variant/19-11123322-G-T?dataset=gnomad_r4",
+     "source": "gnomAD v4 (exome + genome)"
+    },
+    "clinvar": {
+     "ok": true,
+     "variant_id": "19-11123322-G-T",
+     "found": true,
+     "nearby_pathogenic": [
+      {
+       "clinvar_id": "VCV004729680",
+       "title": "NM_000527.5(LDLR):c.2291_2292dup (p.Val765Ter)",
+       "classification": "Pathogenic",
+       "stars": 1,
+       "url": "https://www.ncbi.nlm.nih.gov/clinvar/variation/4729680/"
+      },
+      {
+       "clinvar_id": "VCV000977982",
+       "title": "NM_000527.5(LDLR):c.2287del (p.Glu763fs)",
+       "classification": "Likely pathogenic",
+       "stars": 1,
+       "url": "https://www.ncbi.nlm.nih.gov/clinvar/variation/977982/"
+      },
+      {
+       "clinvar_id": "VCV000375837",
+       "title": "NM_000527.5(LDLR):c.2295_2302del (p.Thr766fs)",
+       "classification": "Pathogenic",
+       "stars": 2,
+       "url": "https://www.ncbi.nlm.nih.gov/clinvar/variation/375837/"
+      },
+      {
+       "clinvar_id": "VCV000375836",
+       "title": "NM_000527.5(LDLR):c.2287dup (p.Glu763fs)",
+       "classification": "Likely pathogenic",
+       "stars": 3,
+       "url": "https://www.ncbi.nlm.nih.gov/clinvar/variation/375836/"
+      },
+      {
+       "clinvar_id": "VCV000226390",
+       "title": "NM_000527.5(LDLR):c.2292del (p.Ile764fs)",
+       "classification": "Pathogenic",
+       "stars": 2,
+       "url": "https://www.ncbi.nlm.nih.gov/clinvar/variation/226390/"
+      }
+     ],
+     "source": "ClinVar (NCBI E-utilities)",
+     "clinvar_id": "VCV000226389",
+     "url": "https://www.ncbi.nlm.nih.gov/clinvar/variation/226389/",
+     "title": "NM_000527.5(LDLR):c.2289G>T (p.Glu763Asp)",
+     "classification": "Benign/Likely benign",
+     "review_status": "criteria provided, multiple submitters, no conflicts",
+     "stars": 2,
+     "last_evaluated": "2026-01-13",
+     "conditions": [
+      {
+       "name": "Cardiovascular phenotype",
+       "omim": null,
+       "mondo": null,
+       "orphanet": null
+      },
+      {
+       "name": "Fredrickson type IIa hyperlipoproteinemia",
+       "omim": "143890",
+       "mondo": "MONDO:0007750",
+       "orphanet": "391665"
+      },
+      {
+       "name": "Familial hypercholesterolemia",
+       "omim": "PS143890",
+       "mondo": "MONDO:0005439",
+       "orphanet": null
+      }
+     ],
+     "submissions": 12,
+     "match": "same position and alleles (SPDI)",
+     "other_matching_records": 0
+    }
+   },
+   "19-13207506-G-A": {
+    "input": {
+     "variant": "19-13207506-G-A",
+     "rsid": null,
+     "filter": "PASS",
+     "genotype": "1/1",
+     "zygosity": "homozygous"
+    },
+    "vep": {
+     "ok": true,
+     "input": "19-13207506-G-A",
+     "variant_id": "19-13207506-G-A",
+     "rsid": "rs763414737",
+     "gene_symbol": "CACNA1A",
+     "gene_id": "ENSG00000141837",
+     "transcript": "ENST00000360228",
+     "mane_select": "NM_001127222.2",
+     "hgvsc": "ENST00000360228.11:c.7328C>T",
+     "hgvs_refseq": "NM_001127222.2:c.7328C>T",
+     "hgvsp": "ENSP00000353362.5:p.Ala2443Val",
+     "consequences": [
+      "missense_variant"
+     ],
+     "impact": "MODERATE",
+     "protein_position": 2443,
+     "amino_acids": "A/V",
+     "uniprot_id": "O00555",
+     "source": "Ensembl VEP REST (GRCh38)",
+     "cached": true
+    },
+    "gnomad": {
+     "ok": true,
+     "variant_id": "19-13207506-G-A",
+     "found": true,
+     "af": 0.00014085948110450654,
+     "allele_count": 201,
+     "allele_number": 1426954,
+     "homozygotes": 0,
+     "hemizygotes": 0,
+     "popmax_faf95": 0.00011758999999999995,
+     "popmax_population": "amr",
+     "filters": [],
+     "in_silico": {
+      "cadd": 6.29,
+      "revel_max": 0.334,
+      "spliceai_ds_max": 0.0,
+      "pangolin_largest_ds": 0.0,
+      "phylop": 0.952,
+      "sift_max": 0.1,
+      "polyphen_max": 0.023
+     },
+     "url": "https://gnomad.broadinstitute.org/variant/19-13207506-G-A?dataset=gnomad_r4",
+     "source": "gnomAD v4 (exome + genome)"
+    },
+    "clinvar": {
+     "ok": true,
+     "variant_id": "19-13207506-G-A",
+     "found": true,
+     "nearby_pathogenic": [],
+     "source": "ClinVar (NCBI E-utilities)",
+     "clinvar_id": "VCV001256312",
+     "url": "https://www.ncbi.nlm.nih.gov/clinvar/variation/1256312/",
+     "title": "NM_001127222.2(CACNA1A):c.7328C>T (p.Ala2443Val)",
+     "classification": "Benign/Likely benign",
+     "review_status": "criteria provided, multiple submitters, no conflicts",
+     "stars": 2,
+     "last_evaluated": "2022-09-08",
+     "conditions": [
+      {
+       "name": "Familial hemiplegic migraine type 1",
+       "omim": "141500",
+       "mondo": "MONDO:0020756",
+       "orphanet": "569"
+      },
+      {
+       "name": "Episodic ataxia type 2",
+       "omim": "108500",
+       "mondo": "MONDO:0007163",
+       "orphanet": "97"
+      },
+      {
+       "name": "Developmental and epileptic encephalopathy, 42",
+       "omim": "617106",
+       "mondo": "MONDO:0014917",
+       "orphanet": null
+      },
+      {
+       "name": "Spinocerebellar ataxia type 6",
+       "omim": "183086",
+       "mondo": "MONDO:0008457",
+       "orphanet": "98758"
+      }
+     ],
+     "submissions": 3,
+     "match": "same position and alleles (SPDI)",
+     "other_matching_records": 0
+    }
+   },
+   "19-38504859-G-A": {
+    "input": {
+     "variant": "19-38504859-G-A",
+     "rsid": null,
+     "filter": "PASS",
+     "genotype": "1/1",
+     "zygosity": "homozygous"
+    },
+    "vep": {
+     "ok": true,
+     "input": "19-38504859-G-A",
+     "variant_id": "19-38504859-G-A",
+     "rsid": "rs545688934",
+     "gene_symbol": "RYR1",
+     "gene_id": "ENSG00000196218",
+     "transcript": "ENST00000359596",
+     "mane_select": "NM_000540.3",
+     "hgvsc": "ENST00000359596.8:c.8179G>A",
+     "hgvs_refseq": "NM_000540.3:c.8179G>A",
+     "hgvsp": "ENSP00000352608.2:p.Ala2727Thr",
+     "consequences": [
+      "missense_variant"
+     ],
+     "impact": "MODERATE",
+     "protein_position": 2727,
+     "amino_acids": "A/T",
+     "uniprot_id": "P21817",
+     "source": "Ensembl VEP REST (GRCh38)",
+     "cached": true
+    },
+    "gnomad": {
+     "ok": true,
+     "variant_id": "19-38504859-G-A",
+     "found": true,
+     "af": 8.36356607588914e-05,
+     "allele_count": 135,
+     "allele_number": 1614144,
+     "homozygotes": 3,
+     "hemizygotes": 0,
+     "popmax_faf95": 0.0012579999999999996,
+     "popmax_population": "sas",
+     "filters": [],
+     "in_silico": {
+      "cadd": 22.5,
+      "revel_max": 0.52,
+      "spliceai_ds_max": 0.01,
+      "pangolin_largest_ds": 0.0,
+      "phylop": 8.78,
+      "sift_max": 0.29,
+      "polyphen_max": 0.409
+     },
+     "url": "https://gnomad.broadinstitute.org/variant/19-38504859-G-A?dataset=gnomad_r4",
+     "source": "gnomAD v4 (exome + genome)"
+    },
+    "clinvar": {
+     "ok": true,
+     "variant_id": "19-38504859-G-A",
+     "found": true,
+     "nearby_pathogenic": [],
+     "source": "ClinVar (NCBI E-utilities)",
+     "clinvar_id": "VCV001167295",
+     "url": "https://www.ncbi.nlm.nih.gov/clinvar/variation/1167295/",
+     "title": "NM_000540.3(RYR1):c.8179G>A (p.Ala2727Thr)",
+     "classification": "Benign/Likely benign",
+     "review_status": "criteria provided, multiple submitters, no conflicts",
+     "stars": 2,
+     "last_evaluated": "2025-05-24",
+     "conditions": [
+      {
+       "name": "Malignant hyperthermia, susceptibility to, 1",
+       "omim": "145600",
+       "mondo": "MONDO:0007783",
+       "orphanet": "423"
+      },
+      {
+       "name": "RYR1-related disorder",
+       "omim": null,
+       "mondo": null,
+       "orphanet": null
+      }
+     ],
+     "submissions": 2,
+     "match": "same position and alleles (SPDI)",
+     "other_matching_records": 0
+    }
+   },
+   "X-108655352-T-C": {
+    "input": {
+     "variant": "X-108655352-T-C",
+     "rsid": null,
+     "filter": "PASS",
+     "genotype": "1",
+     "zygosity": "hemizygous"
+    },
+    "vep": {
+     "ok": true,
+     "input": "X-108655352-T-C",
+     "variant_id": "X-108655352-T-C",
+     "rsid": "rs200042343",
+     "gene_symbol": "COL4A5",
+     "gene_id": "ENSG00000188153",
+     "transcript": "ENST00000328300",
+     "mane_select": "NM_033380.3",
+     "hgvsc": "ENST00000328300.11:c.3268T>C",
+     "hgvs_refseq": "NM_033380.3:c.3268T>C",
+     "hgvsp": "ENSP00000331902.7:p.Tyr1090His",
+     "consequences": [
+      "missense_variant"
+     ],
+     "impact": "MODERATE",
+     "protein_position": 1090,
+     "amino_acids": "Y/H",
+     "uniprot_id": "P29400",
+     "source": "Ensembl VEP REST (GRCh38)",
+     "cached": true
+    },
+    "gnomad": {
+     "ok": true,
+     "variant_id": "X-108655352-T-C",
+     "found": true,
+     "af": 1.5720174278816322e-05,
+     "allele_count": 19,
+     "allele_number": 1208638,
+     "homozygotes": 0,
+     "hemizygotes": 8,
+     "popmax_faf95": 1.358e-05,
+     "popmax_population": "nfe",
+     "filters": [],
+     "in_silico": {
+      "cadd": 20.5,
+      "revel_max": 0.21,
+      "spliceai_ds_max": 0.0,
+      "pangolin_largest_ds": 0.0,
+      "phylop": 2.08,
+      "sift_max": 0.25,
+      "polyphen_max": 0.003
+     },
+     "url": "https://gnomad.broadinstitute.org/variant/X-108655352-T-C?dataset=gnomad_r4",
+     "source": "gnomAD v4 (exome + genome)"
+    },
+    "clinvar": {
+     "ok": true,
+     "variant_id": "X-108655352-T-C",
+     "found": true,
+     "nearby_pathogenic": [
+      {
+       "clinvar_id": "VCV000984062",
+       "title": "NM_033380.3(COL4A5):c.3270C>A (p.Tyr1090Ter)",
+       "classification": "Likely pathogenic",
+       "stars": 1,
+       "url": "https://www.ncbi.nlm.nih.gov/clinvar/variation/984062/"
+      }
+     ],
+     "source": "ClinVar (NCBI E-utilities)",
+     "clinvar_id": "VCV001169491",
+     "url": "https://www.ncbi.nlm.nih.gov/clinvar/variation/1169491/",
+     "title": "NM_033380.3(COL4A5):c.3268T>C (p.Tyr1090His)",
+     "classification": "Benign/Likely benign",
+     "review_status": "criteria provided, multiple submitters, no conflicts",
+     "stars": 2,
+     "last_evaluated": "2025-06-12",
+     "conditions": [
+      {
+       "name": "X-linked Alport syndrome",
+       "omim": "301050",
+       "mondo": "MONDO:0010520",
+       "orphanet": "88917"
+      }
+     ],
+     "submissions": 2,
+     "match": "same position and alleles (SPDI)",
+     "other_matching_records": 0
+    }
+   }
+  }
+ },
+ "extra": {},
+ "hpo_terms": [
+  {
+   "ok": true,
+   "phrase": "prenatal growth retardation",
+   "id": "HP:0001511",
+   "name": "Intrauterine growth retardation",
+   "exact_match": true,
+   "alternatives": [
+    {
+     "id": "HP:0008883",
+     "name": "Mild intrauterine growth retardation"
+    },
+    {
+     "id": "HP:0008846",
+     "name": "Severe intrauterine growth retardation"
+    }
+   ]
+  },
+  {
+   "ok": true,
+   "phrase": "microcephaly",
+   "id": "HP:0000252",
+   "name": "Microcephaly",
+   "exact_match": true,
+   "alternatives": [
+    {
+     "id": "HP:0011451",
+     "name": "Primary microcephaly"
+    },
+    {
+     "id": "HP:0040196",
+     "name": "Mild microcephaly"
+    },
+    {
+     "id": "HP:0000253",
+     "name": "Progressive microcephaly"
+    }
+   ]
+  },
+  {
+   "ok": true,
+   "phrase": "Dandy-Walker malformation",
+   "id": "HP:0001305",
+   "name": "Dandy-Walker malformation",
+   "exact_match": true,
+   "alternatives": []
+  },
+  {
+   "ok": true,
+   "phrase": "developmental delay",
+   "id": "HP:0001263",
+   "name": "Global developmental delay",
+   "exact_match": true,
+   "alternatives": [
+    {
+     "id": "HP:0011342",
+     "name": "Mild global developmental delay"
+    },
+    {
+     "id": "HP:0011343",
+     "name": "Moderate global developmental delay"
+    },
+    {
+     "id": "HP:0012736",
+     "name": "Profound global developmental delay"
+    }
+   ]
+  },
+  {
+   "ok": true,
+   "phrase": "premature chromatid separation",
+   "id": "HP:0200024",
+   "name": "Premature chromatid separation",
+   "exact_match": true,
+   "alternatives": []
+  },
+  {
+   "ok": true,
+   "phrase": "aneuploidy",
+   "id": "HP:0011436",
+   "name": "Abnormal maternal serum screening",
+   "exact_match": false,
+   "alternatives": []
+  }
+ ],
+ "therapy": {
+  "BUB1B": {
+   "ok": true,
+   "gene": "BUB1B",
+   "target": {
+    "ok": true,
+    "gene": "BUB1B",
+    "ensembl_id": "ENSG00000156970",
+    "drug_count": 0,
+    "drugs": [],
+    "tractable": [
+     "High-Quality Ligand",
+     "Druggable Family",
+     "Literature",
+     "UniProt Ubiquitination",
+     "Database Ubiquitination"
+    ],
+    "pathways": [
+     {
+      "name": "Resolution of Sister Chromatid Cohesion",
+      "id": "R-HSA-2500257",
+      "top_level": "Cell Cycle"
+     },
+     {
+      "name": "Inactivation of APC/C via direct inhibition of the APC/C complex",
+      "id": "R-HSA-141430",
+      "top_level": "Cell Cycle"
+     },
+     {
+      "name": "RHO GTPases Activate Formins",
+      "id": "R-HSA-5663220",
+      "top_level": "Signal Transduction"
+     },
+     {
+      "name": "Mitotic Prometaphase",
+      "id": "R-HSA-68877",
+      "top_level": "Cell Cycle"
+     },
+     {
+      "name": "Amplification  of signal from unattached  kinetochores via a MAD2  inhibitory signal",
+      "id": "R-HSA-141444",
+      "top_level": "Cell Cycle"
+     }
+    ],
+    "top_associated_diseases": [
+     {
+      "id": "MONDO_0000141",
+      "name": "mosaic variegated aneuploidy syndrome",
+      "score": 0.81
+     },
+     {
+      "id": "MONDO_0009759",
+      "name": "mosaic variegated aneuploidy syndrome 1",
+      "score": 0.79
+     },
+     {
+      "id": "EFO_0009077",
+      "name": "premature chromatid separation trait",
+      "score": 0.63
+     }
+    ],
+    "url": "https://platform.opentargets.org/target/ENSG00000156970"
+   },
+   "diseases": [
+    {
+     "ok": true,
+     "disease_id": "MONDO_0009759",
+     "name": "mosaic variegated aneuploidy syndrome 1",
+     "drug_count": 0,
+     "drugs": [],
+     "url": "https://platform.opentargets.org/disease/MONDO_0009759"
+    },
+    {
+     "ok": true,
+     "disease_id": "MONDO_0000141",
+     "name": "mosaic variegated aneuploidy syndrome",
+     "drug_count": 0,
+     "drugs": [],
+     "url": "https://platform.opentargets.org/disease/MONDO_0000141"
+    },
+    {
+     "ok": true,
+     "disease_id": "EFO_0009077",
+     "name": "premature chromatid separation trait",
+     "drug_count": 0,
+     "drugs": [],
+     "url": "https://platform.opentargets.org/disease/EFO_0009077"
+    }
+   ],
+   "diseases_not_in_open_targets": [
+    "MONDO_0008304"
+   ],
+   "source": "Open Targets Platform",
+   "note": "Hypotheses for research, not treatment advice."
+  }
+ },
+ "literature": {
+  "BUB1B": {
+   "ok": true,
+   "gene": "BUB1B",
+   "disease": "mosaic variegated aneuploidy syndrome 1",
+   "queries": [
+    "BUB1B[tiab] AND (Arg194Ter[tiab] OR R194X[tiab])",
+    "BUB1B[tiab] AND \"mosaic variegated aneuploidy syndrome 1\"[tiab]",
+    "BUB1B[tiab] AND \"mosaic variegated aneuploidy\"[tiab]"
+   ],
+   "cited_in_clinvar_for_this_variant": [
+    {
+     "pmid": "28492532",
+     "title": "Sherloc: a comprehensive refinement of the ACMG-AMP variant classification criteria.",
+     "journal": "Genet Med",
+     "year": "2017",
+     "first_author": "Nykamp K",
+     "url": "https://pubmed.ncbi.nlm.nih.gov/28492532/"
+    },
+    {
+     "pmid": "21190457",
+     "title": "Homozygous BUB1B mutation and susceptibility to gastrointestinal neoplasia.",
+     "journal": "N Engl J Med",
+     "year": "2010",
+     "first_author": "Rio Frio T",
+     "url": "https://pubmed.ncbi.nlm.nih.gov/21190457/"
+    },
+    {
+     "pmid": "15475955",
+     "title": "Constitutional aneuploidy and cancer predisposition caused by biallelic mutations in BUB1B.",
+     "journal": "Nat Genet",
+     "year": "2004",
+     "first_author": "Hanks S",
+     "url": "https://pubmed.ncbi.nlm.nih.gov/15475955/"
+    },
+    {
+     "pmid": "9916837",
+     "title": "Child with mosaic variegated aneuploidy and embryonal rhabdomyosarcoma.",
+     "journal": "Am J Med Genet",
+     "year": "1999",
+     "first_author": "Limwongse C",
+     "url": "https://pubmed.ncbi.nlm.nih.gov/9916837/"
+    },
+    {
+     "pmid": "16411201",
+     "title": "Monoallelic BUB1B mutations and defective mitotic-spindle checkpoint in seven families with premature chromatid separation (PCS) syndrome.",
+     "journal": "Am J Med Genet A",
+     "year": "2006",
+     "first_author": "Matsuura S",
+     "url": "https://pubmed.ncbi.nlm.nih.gov/16411201/"
+    }
+   ],
+   "mention_this_protein_change": [],
+   "gene_disease": {
+    "total_papers": 30,
+    "most_relevant": [
+     {
+      "pmid": "16182441",
+      "title": "Comparative genomic hybridization and BUB1B mutation analyses in childhood cancers associated with mosaic variegated aneuploidy syndrome.",
+      "journal": "Cancer Lett",
+      "year": "2006",
+      "first_author": "Hanks S",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/16182441/"
+     },
+     {
+      "pmid": "35804254",
+      "title": "Pathogenic correlation between mosaic variegated aneuploidy 1 (MVA1) and a novel BUB1B variant: a reappraisal of a severe syndrome.",
+      "journal": "Neurol Sci",
+      "year": "2022",
+      "first_author": "Pavone P",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/35804254/"
+     },
+     {
+      "pmid": "40555658",
+      "title": "[Genetic analysis of two fetuses with Mosaic variegated aneuploidy syndrome caused by compound heterozygous variants in BUB1B and its upstream regulatory elements and a literature Review].",
+      "journal": "Zhonghua Yi Xue Yi Chuan Xue Za Zhi",
+      "year": "2025",
+      "first_author": "Qu J",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/40555658/"
+     },
+     {
+      "pmid": "18548531",
+      "title": "Clinical and genetic heterogeneity in patients with mosaic variegated aneuploidy: delineation of clinical subtypes.",
+      "journal": "Am J Med Genet A",
+      "year": "2008",
+      "first_author": "Garc\u00eda-Castillo H",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/18548531/"
+     },
+     {
+      "pmid": "37900274",
+      "title": "P53 independent pathogenic mechanisms contribute to BubR1 microcephaly.",
+      "journal": "Front Cell Dev Biol",
+      "year": "2023",
+      "first_author": "Sterling NA",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/37900274/"
+     }
+    ]
+   },
+   "source": "PubMed (NCBI E-utilities)"
+  }
+ },
+ "steps": [
+  {
+   "step": 1,
+   "type": "tool",
+   "tool": "map_phenotype_to_hpo",
+   "reason": "Map the patient's most specific clinical features to verified HPO terms before variant triage.",
+   "args": {
+    "phrases": [
+     "prenatal growth retardation",
+     "microcephaly",
+     "Dandy-Walker malformation",
+     "developmental delay",
+     "mosaic variegated aneuploidy",
+     "premature chromatid separation"
+    ]
+   },
+   "summary": "HP:0001511 Intrauterine growth retardation, HP:0000252 Microcephaly, HP:0001305 Dandy-Walker malformation, HP:0001263 Global developmental delay, HP:0200024 Premature chromatid separation",
+   "seconds": 0.0,
+   "llm_cached": false
+  },
+  {
+   "step": 2,
+   "type": "tool",
+   "tool": "map_phenotype_to_hpo",
+   "reason": "Retry unmatched aneuploidy phenotype with shorter phrases that may map to HPO.",
+   "args": {
+    "phrases": [
+     "aneuploidy",
+     "mosaic aneuploidy",
+     "variegated aneuploidy"
+    ]
+   },
+   "summary": "HP:0011436 Abnormal maternal serum screening",
+   "seconds": 3.0,
+   "llm_cached": false
+  },
+  {
+   "step": 3,
+   "type": "tool",
+   "tool": "triage_variants",
+   "reason": "Annotate and rank variants in the patient file against the matched HPO phenotype.",
+   "args": {
+    "hpo_ids": [
+     "HP:0001511",
+     "HP:0000252",
+     "HP:0001305",
+     "HP:0001263",
+     "HP:0200024"
+    ]
+   },
+   "summary": "33 variants, 19 candidates, 5 HPO terms; top genes: BUB1B (15), PAH (11), GJB2 (7)",
+   "seconds": 0.0,
+   "llm_cached": false
+  },
+  {
+   "step": 4,
+   "type": "tool",
+   "tool": "get_variant_evidence",
+   "reason": "Retrieve full scoring evidence for the BUB1B nonsense variant ranked first.",
+   "args": {
+    "variant_id": "15-40176672-C-T"
+   },
+   "summary": "BUB1B p.Arg194Ter: 9 points, Likely pathogenic",
+   "seconds": 0.0,
+   "llm_cached": false
+  },
+  {
+   "step": 4,
+   "type": "tool",
+   "tool": "get_variant_evidence",
+   "reason": "Retrieve full scoring evidence for the second BUB1B frameshift variant.",
+   "args": {
+    "variant_id": "15-40206281-TT-T"
+   },
+   "summary": "BUB1B p.Phe611LeufsTer15: 6 points, Likely pathogenic",
+   "seconds": 0.0,
+   "llm_cached": false
+  },
+  {
+   "step": 4,
+   "type": "tool",
+   "tool": "get_gene_phenotype_match",
+   "reason": "Confirm BUB1B disease matches, similarity scores, and inheritance against the patient.",
+   "args": {
+    "gene": "BUB1B"
+   },
+   "summary": "BUB1B: best match mosaic variegated aneuploidy syndrome 1 (similarity 13.31, Autosomal recessive inheritance)",
+   "seconds": 0.0,
+   "llm_cached": false
+  },
+  {
+   "step": 4,
+   "type": "tool",
+   "tool": "get_gene_phenotype_match",
+   "reason": "Check whether the second-ranked PAH candidate's diseases actually fit this phenotype.",
+   "args": {
+    "gene": "PAH"
+   },
+   "summary": "PAH: best match maternal phenylketonuria (similarity 10.98, None)",
+   "seconds": 0.0,
+   "llm_cached": false
+  },
+  {
+   "step": 5,
+   "type": "tool",
+   "tool": "find_literature",
+   "reason": "Find PubMed evidence for BUB1B and mosaic variegated aneuploidy syndrome 1.",
+   "args": {
+    "gene": "BUB1B",
+    "disease": "mosaic variegated aneuploidy syndrome 1"
+   },
+   "summary": "BUB1B: 5 papers cited in ClinVar, 30 on gene + disease",
+   "seconds": 0.0,
+   "llm_cached": false
+  },
+  {
+   "step": 5,
+   "type": "tool",
+   "tool": "find_therapy_options",
+   "reason": "Look up drug and pathway hypotheses for the leading candidate gene BUB1B.",
+   "args": {
+    "gene": "BUB1B"
+   },
+   "summary": "BUB1B: 0 target-level drug rows; mosaic variegated aneuploidy syndrome 1: 0 disease-level; mosaic variegated aneuploidy syndrome: 0 disease-level; premature chromatid separation trait: 0 disease-level",
+   "seconds": 0.0,
+   "llm_cached": false
+  },
+  {
+   "step": 6,
+   "type": "tool",
+   "tool": "finish_report",
+   "reason": "Submit the ranked interpretation after BUB1B evidence, phenotype match, literature, and therapy lookup.",
+   "args": {
+    "key_publications": [
+     {
+      "pmid": "15475955",
+      "relevance": "Title links biallelic BUB1B mutations to constitutional aneuploidy and cancer predisposition, matching the two-hit BUB1B finding and the reported aneuploidy."
+     },
+     {
+      "pmid": "16411201",
+      "relevance": "Title reports monoallelic BUB1B mutations and a defective mitotic-spindle checkpoint in families with premature chromatid separation syndrome, relevant to the PCS trait annotation of c.1833del and the patient's premature chromatid separation."
+     },
+     {
+      "pmid": "35804254",
+      "relevance": "Title addresses pathogenic correlation between mosaic variegated aneuploidy 1 and a BUB1B variant and reappraises a severe syndrome."
+     },
+     {
+      "pmid": "16182441",
+      "relevance": "Title covers BUB1B mutation analyses in childhood cancers associated with mosaic variegated aneuploidy syndrome."
+     },
+     {
+      "pmid": "21190457",
+      "relevance": "Title reports a homozygous BUB1B mutation and susceptibility to gastrointestinal neoplasia."
+     }
+    ],
+    "therapy_hypotheses": []
+   },
+   "summary": "2 candidates ranked",
+   "seconds": 0.0,
+   "llm_cached": false
+  }
+ ],
+ "final": {
+  "reason": "Submit the ranked interpretation after BUB1B evidence, phenotype match, literature, and therapy lookup.",
+  "summary": "The most likely candidate is biallelic BUB1B loss-of-function, consistent with mosaic variegated aneuploidy syndrome 1 (MONDO:0009759, autosomal recessive), not a diagnosis. The file has two heterozygous variants: 15-40176672-C-T (NM_001211.6:c.580C>T, p.Arg194Ter; 9 points, Likely pathogenic; PVS1_Strong, PM2_Supporting, ClinVar_pathogenic; ClinVar VCV000006760 Pathogenic/Likely pathogenic, 2 stars, for mosaic variegated aneuploidy syndrome 1; gnomAD AF 6.2e-06, 0 homozygotes) and 15-40206281-TT-T (NM_001211.6:c.1833del, p.Phe611LeufsTer15; 6 points, Likely pathogenic; PVS1_Strong, PM2_Supporting, ClinVar_pathogenic +1; ClinVar VCV000006768 Pathogenic; Affects, 0 stars, for premature chromatid separation trait and mosaic variegated aneuploidy syndrome 1; absent from gnomAD). BUB1B gene score was 15, the best phenotype similarity was 13.31 to mosaic variegated aneuploidy syndrome 1 and 12.44 to premature chromatid separation trait, matching mapped features HP:0001511, HP:0000252, HP:0001305, HP:0001263 and HP:0200024 plus the reported mosaic aneuploidy. Phase of the two heterozygotes is unknown. Open Targets returned no drugs for BUB1B or these diseases; pathway context is mitotic spindle-checkpoint and sister-chromatid cohesion biology.",
+  "candidates": [
+   {
+    "gene": "BUB1B",
+    "variant_ids": [
+     "15-40176672-C-T",
+     "15-40206281-TT-T"
+    ],
+    "assessment": "Top candidate (gene score 15). Two heterozygous predicted loss-of-function variants fit an autosomal recessive disease if they are in trans (phase not known). 15-40176672-C-T (p.Arg194Ter, stop_gained) scored 9 with PVS1_Strong (LoF/NMD not verified by the tool), PM2_Supporting (gnomAD AF 6.197e-06, popmax FAF95 3.65e-06, 0 homozygotes), ClinVar_pathogenic +4 (VCV000006760, Pathogenic/Likely pathogenic, 2 stars, condition mosaic variegated aneuploidy syndrome 1, OMIM 257300); CADD 35.0, SpliceAI max 0.13 not scored. 15-40206281-TT-T (p.Phe611LeufsTer15, frameshift) scored 6 with PVS1_Strong, PM2_Supporting (absent from gnomAD), ClinVar_pathogenic +1 only (VCV000006768, Pathogenic; Affects, 0 stars, no assertion criteria; conditions premature chromatid separation trait OMIM 176430 and mosaic variegated aneuploidy syndrome 1). Best Monarch match is mosaic variegated aneuploidy syndrome 1 (similarity 13.31, AR); premature chromatid separation trait similarity 12.44 (AD); mosaic variegated aneuploidy syndrome 11.48. This is an ACMG-inspired research ranking, not a clinical classification.",
+    "phenotype_fit": "strong"
+   },
+   {
+    "gene": "PAH",
+    "variant_ids": [
+     "12-102843781-T-C"
+    ],
+    "assessment": "Lower-ranked incidental finding, not an explanation of the presenting syndrome. Single heterozygous splice variant 12-102843781-T-C (NM_000277.3:c.1066-2A>G) scored 9 (PVS1_Strong, PM2_Supporting, ClinVar_pathogenic +4; ClinVar VCV004818085 Pathogenic/Likely pathogenic, 2 stars, Phenylketonuria). Gene score 11 came from a numeric phenotype_match +2 to maternal phenylketonuria (similarity 10.98 vs best 13.31); phenylketonuria similarity was 10.97 and is autosomal recessive, so one heterozygous hit is consistent with carrier status. The patient is a 3-year-old boy, so maternal phenylketonuria does not fit the case as stated.",
+    "phenotype_fit": "weak"
+   }
+  ],
+  "key_publications": [
+   {
+    "pmid": "15475955",
+    "relevance": "Title links biallelic BUB1B mutations to constitutional aneuploidy and cancer predisposition, matching the two-hit BUB1B finding and the reported aneuploidy."
+   },
+   {
+    "pmid": "16411201",
+    "relevance": "Title reports monoallelic BUB1B mutations and a defective mitotic-spindle checkpoint in families with premature chromatid separation syndrome, relevant to the PCS trait annotation of c.1833del and the patient's premature chromatid separation."
+   },
+   {
+    "pmid": "35804254",
+    "relevance": "Title addresses pathogenic correlation between mosaic variegated aneuploidy 1 and a BUB1B variant and reappraises a severe syndrome."
+   },
+   {
+    "pmid": "16182441",
+    "relevance": "Title covers BUB1B mutation analyses in childhood cancers associated with mosaic variegated aneuploidy syndrome."
+   },
+   {
+    "pmid": "21190457",
+    "relevance": "Title reports a homozygous BUB1B mutation and susceptibility to gastrointestinal neoplasia."
+   }
+  ],
+  "therapy_hypotheses": [],
+  "limitations": "No drug rows were returned for BUB1B or for mosaic variegated aneuploidy syndrome 1, mosaic variegated aneuploidy syndrome, or premature chromatid separation trait. Pathway context only (not therapies): Resolution of Sister Chromatid Cohesion; Inactivation of APC/C via direct inhibition of the APC/C complex; RHO GTPases Activate Formins; Mitotic Prometaphase; Amplification of signal from unattached kinetochores via a MAD2 inhibitory signal. Tractability labels included High-Quality Ligand and Druggable Family, but no named drug. Phase of the two BUB1B heterozygotes was not determined, so compound heterozygosity is not proven. PVS1 was capped at Strong because LoF mechanism and NMD escape were not checked. The frameshift ClinVar record has 0 stars. The phrase mosaic variegated aneuploidy did not map to an HPO term, so phenotype similarity may be incomplete. Parental origin, segregation, and functional studies are absent. Other file variants (GJB2 13-20189193-C-A; CFTR 7-117591932-A-C, flagged inheritance_mismatch as possible carrier; POLG variants scored likely benign) do not explain this phenotype. These are research hypotheses, not a diagnosis or treatment advice."
+ },
+ "warnings": [],
+ "usage": {
+  "input_tokens": 34097,
+  "output_tokens": 5148,
+  "cost_usd": 0.099082,
+  "llm_calls": 6,
+  "cached_calls": 0,
+  "model": "grok-4.7"
+ },
+ "created": "20261218-140201"
+}

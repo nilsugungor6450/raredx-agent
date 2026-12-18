@@ -37,6 +37,8 @@ def main():
             run = run_agent(case, on_event=lambda e: None)
             row["agent_first"] = ((run.final or {}).get("candidates") or [{}])[0].get("gene")
             row["agent_cost"] = run.usage["cost_usd"]
+            if not run.final or run.warnings:
+                print(f"  [{case['id']}] agent warnings: {run.warnings}")
         rows.append(row)
 
     print(f"{'case':<14} {'expected':<8} {'#var':>4} {'rank (no pheno)':>15} {'rank (pheno)':>12}  top 3 with phenotype")

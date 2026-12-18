@@ -15,7 +15,9 @@ from pipeline import triage
 from scoring import score_variant
 from tools.clinvar import lookup_variant
 from tools.gnomad import get_frequency
+from tools.opentargets import therapy_options
 from tools.phenotype import map_phenotype, match_gene
+from tools.pubmed import find_literature
 from tools.vcf import read_variants
 from tools.vep import annotate_variant
 
@@ -25,14 +27,23 @@ RUNS_DIR = Path(__file__).resolve().parent / "runs"
 
 SYSTEM_PROMPT = """You are RareDx, a research assistant for rare-disease variant interpretation.
 You get a patient case (phenotype + variant file) and tools. Work like a careful clinical geneticist:
-1. Pick the 4-8 most specific clinical features from the phenotype text and call map_phenotype_to_hpo.
-   Keep only terms that really match; drop vague ones.
-2. Call triage_variants with those HPO IDs: it annotates, filters and scores the whole file, matches
+1. Pick the 4-8 most specific clinical features from the phenotype text and call map_phenotype_to_hpo
+   with SHORT phrases (1-4 words, e.g. "febrile seizure", "ataxia"). Keep only terms that match.
+2. Call triage_variants with HPO IDs copied exactly from map_phenotype_to_hpo (unverified IDs are
+   rejected). It annotates, filters and scores the whole file, matches
    each candidate gene's diseases to the phenotype, and checks inheritance against zygosity.
 3. Inspect the strongest candidates (usually 2-4 calls): get_variant_evidence for variant-level
    evidence, get_gene_phenotype_match for the gene's diseases, similarity scores and inheritance.
 4. Use check_variant only for a variant that is NOT in the file (e.g. mentioned in the case text).
-5. Call finish_report once you can rank the candidates.
+5. For the most likely candidate gene, call find_literature (PubMed; pass the matching disease name)
+   and find_therapy_options (Open Targets). You may call both in the same turn.
+6. Call finish_report with the ranked candidates, key publications and therapy hypotheses.
+Publications: cite ONLY PMIDs returned by find_literature and claim nothing beyond the paper's title.
+Therapy hypotheses: name ONLY drugs returned by find_therapy_options, with their clinical stage.
+Put approved / late-stage disease-level drugs first. A drug with a direction_caution is NOT a therapy
+hypothesis: list it with level "caution: may act in the wrong direction". If no drug exists, say so
+and give the pathway context. These are research hypotheses, not treatment advice.
+Do not write a long message before finish_report: put your conclusions into finish_report itself.
 Rules:
 - Every factual claim must come from a tool result. Cite variant IDs, evidence codes and ClinVar IDs.
   Never invent identifiers, frequencies, diseases or publications. If data is missing, say so.
@@ -76,6 +87,17 @@ TOOLS = [
           "Annotate, look up and score ONE variant that is not in the patient's file.",
           {"variant": {"type": "string", "description": "HGVS (NM_...:c....) or chrom-pos-ref-alt"}},
           ["variant"]),
+    _tool("find_literature",
+          "PubMed evidence for a candidate gene: papers ClinVar submitters cited for its variant(s), papers "
+          "mentioning the protein change, and the most relevant papers on the gene + disease (titles only).",
+          {"gene": {"type": "string", "description": "Gene symbol of a triaged candidate"},
+           "disease": {"type": "string", "description": "Matching disease name, e.g. 'Dravet syndrome'"}},
+          ["gene"]),
+    _tool("find_therapy_options",
+          "Therapy / drug-repurposing hypotheses for a candidate gene from Open Targets: drugs acting on the "
+          "gene (with mechanism and direction cautions), drugs for its matching diseases, and its pathways.",
+          {"gene": {"type": "string", "description": "Gene symbol of a triaged candidate, e.g. SCN1A"}},
+          ["gene"]),
     _tool("finish_report",
           "Finish with the ranked conclusion. Only cite facts that came from tool results.",
           {"summary": {"type": "string", "description": "3-5 sentences: most likely genetic cause and why."},
@@ -86,8 +108,23 @@ TOOLS = [
                               "assessment": {"type": "string", "description": "Evidence-based assessment."},
                               "phenotype_fit": {"type": "string", "enum": ["strong", "partial", "weak", "unknown"]}},
                               "required": ["gene", "variant_ids", "assessment", "phenotype_fit"]}},
+           "key_publications": {"type": "array", "description": "Up to 5 PMIDs from find_literature only.",
+                                "items": {"type": "object", "properties": {
+                                    "pmid": {"type": "string"},
+                                    "relevance": {"type": "string", "description": "Why it matters, based on its title."}},
+                                    "required": ["pmid", "relevance"]}},
+           "therapy_hypotheses": {"type": "array", "description": "Drugs from find_therapy_options only.",
+                                  "items": {"type": "object", "properties": {
+                                      "drug": {"type": "string"},
+                                      "level": {"type": "string", "enum": [
+                                          "disease-level", "acts on the gene", "pathway context",
+                                          "caution: may act in the wrong direction"]},
+                                      "stage": {"type": "string"},
+                                      "rationale": {"type": "string"},
+                                      "caution": {"type": "string"}},
+                                      "required": ["drug", "level", "rationale"]}},
            "limitations": {"type": "string", "description": "What is missing or uncertain."}},
-          ["summary", "candidates", "limitations"]),
+          ["summary", "candidates", "therapy_hypotheses", "limitations"]),
 ]
 
 
@@ -138,6 +175,33 @@ def _evidence_view(scored, raw):
     }
 
 
+def _therapy_view(result):
+    t = result["target"]
+    view = {"gene": result["gene"], "note": result["note"]}
+    if t["ok"]:
+        view["target_level"] = {
+            "drug_rows": t["drug_count"], "tractable": t["tractable"],
+            "pathways": [p["name"] for p in t["pathways"]],
+            "drugs": [{k: d.get(k) for k in ("drug", "stage", "mechanism", "indications", "direction_caution")
+                       if d.get(k)} for d in t["drugs"]]}
+    else:
+        view["target_level"] = t["error"]
+    view["disease_level"] = [
+        {"disease": d["name"], "drug_rows": d["drug_count"],
+         "drugs": [{k: x.get(k) for k in ("drug", "stage", "mechanism", "drug_targets") if x.get(k)}
+                   for x in d["drugs"]]}
+        for d in result["diseases"] if d["drug_count"]]
+    view["diseases_without_drugs"] = [d["name"] for d in result["diseases"] if not d["drug_count"]]
+    return view
+
+
+def _therapy_summary(result):
+    t = result["target"]
+    parts = [f"{t['drug_count']} target-level drug rows" if t["ok"] else "target not in Open Targets"]
+    parts += [f"{d['name']}: {d['drug_count']} disease-level" for d in result["diseases"]]
+    return f"{result['gene']}: " + "; ".join(parts)
+
+
 # --- tool execution ---------------------------------------------------------------
 class CaseRun:
     """Everything one analysis produces: tool results, step log, final answer, cost."""
@@ -147,6 +211,9 @@ class CaseRun:
         self.triage = None
         self.hpo_terms = []   # verified HPO terms from map_phenotype_to_hpo
         self.extra = {}       # variants checked with check_variant
+        self.therapy = {}     # gene -> Open Targets result
+        self.literature = {}  # gene -> PubMed result
+        self.calls_seen = set()
         self.steps = []
         self.final = None
         self.warnings = []
@@ -155,23 +222,47 @@ class CaseRun:
     def known_variant_ids(self):
         return set(self.triage["scored"] if self.triage else []) | set(self.extra)
 
+    def known_pmids(self):
+        pmids = set()
+        for r in self.literature.values():
+            papers = (r["cited_in_clinvar_for_this_variant"] + r["mention_this_protein_change"]
+                      + r["gene_disease"]["most_relevant"])
+            pmids |= {p["pmid"] for p in papers}
+        return pmids
+
+    def known_drug_names(self):
+        names = set()
+        for result in self.therapy.values():
+            for block in [result["target"], *result["diseases"]]:
+                names |= {(d.get("drug") or "").upper() for d in block.get("drugs", [])}
+        return names
+
     def execute(self, name, args):
         """Run one tool. Returns (output for the model, one-line summary for the log)."""
         if name == "map_phenotype_to_hpo":
             mapped = map_phenotype(args.get("phrases", [])[:12])
-            self.hpo_terms = [m for m in mapped if m.get("id")]
+            known = {t["id"] for t in self.hpo_terms}  # keep terms verified by earlier calls too
+            self.hpo_terms += [m for m in mapped if m.get("id") and m["id"] not in known]
             view = [{"phrase": m["phrase"], "hpo_id": m.get("id"), "name": m.get("name"),
                      "exact_match": m.get("exact_match"), "alternatives": m.get("alternatives", [])[:2]}
                     for m in mapped]
-            return view, ", ".join(f"{m['id']} {m['name']}" for m in self.hpo_terms) or "no HPO terms found"
+            found = [m for m in mapped if m.get("id")]
+            return view, ", ".join(f"{m['id']} {m['name']}" for m in found) or "no HPO terms found"
 
         if name == "triage_variants":
             parsed = read_variants(self.case["variants_file"])
             if not parsed["ok"]:
                 return {"error": parsed["error"]}, parsed["error"]
-            hpo_ids = [h for h in args.get("hpo_ids", []) if str(h).startswith("HP:")]
+            verified = {t["id"] for t in self.hpo_terms}
+            requested = [str(h) for h in args.get("hpo_ids", [])]
+            hpo_ids = [h for h in requested if h in verified]
+            rejected = [h for h in requested if h not in verified]
+            if rejected:
+                self.warnings.append(f"Rejected HPO IDs not returned by map_phenotype_to_hpo: {rejected}")
             self.triage = triage(parsed, hpo_ids)
             view = _triage_view(self.triage)
+            if rejected:
+                view["rejected_hpo_ids"] = f"{rejected}: not returned by map_phenotype_to_hpo, ignored"
             top = ", ".join(f"{g['gene']} ({g['gene_score']})" for g in view["top_genes"][:3]) or "none"
             c = view["counts"]
             return view, (f"{c['variants_in_file']} variants, {c['candidates']} candidates, "
@@ -201,6 +292,33 @@ class CaseRun:
             view = _evidence_view(*source)
             return view, f"{view['gene']} {view['protein'] or view['hgvs']}: {view['points']} points, {view['category']}"
 
+        if name == "find_literature":
+            gene = args.get("gene", "")
+            variants = [v for g in (self.triage or {}).get("genes", []) if g["gene"] == gene for v in g["variants"][:2]]
+            if not variants:
+                return {"error": f"{gene} is not a triaged candidate gene"}, f"unknown gene {gene}"
+            raws = [self.triage["raw"][v["variant_id"]]["clinvar"] for v in variants]
+            result = find_literature(gene, args.get("disease") or None,
+                                     [c["clinvar_id"] for c in raws if c.get("ok") and c.get("found")],
+                                     [v["protein"] for v in variants if v["protein"]])
+            self.literature[gene] = result
+            view = {k: result[k] for k in ("gene", "disease", "cited_in_clinvar_for_this_variant",
+                                           "mention_this_protein_change", "gene_disease")}
+            return view, (f"{gene}: {len(result['cited_in_clinvar_for_this_variant'])} papers cited in ClinVar, "
+                          f"{result['gene_disease']['total_papers']} on gene + disease")
+
+        if name == "find_therapy_options":
+            gene = args.get("gene", "")
+            raw = next((r for r in (self.triage or {}).get("raw", {}).values() if r["vep"]["gene_symbol"] == gene),
+                       None)
+            if not raw:
+                return {"error": f"{gene} is not a triaged candidate gene"}, f"unknown gene {gene}"
+            match = (self.triage.get("phenotype_matches") or {}).get(gene) or {}
+            disease_ids = [d["id"] for d in (match.get("diseases") or [])[:2]]
+            result = therapy_options(raw["vep"]["gene_id"], gene, disease_ids)
+            self.therapy[gene] = result
+            return _therapy_view(result), _therapy_summary(result)
+
         if name == "check_variant":
             vep = annotate_variant(args.get("variant", ""))
             if not vep["ok"]:
@@ -217,20 +335,45 @@ class CaseRun:
             unknown -= self.known_variant_ids()
             if unknown:
                 self.warnings.append(f"Agent cited variant IDs that no tool returned: {sorted(unknown)}")
+            named = {(h.get("drug") or "").upper() for h in args.get("therapy_hypotheses", [])
+                     if h.get("level") != "pathway context"}
+            invented = {d for d in named - self.known_drug_names() if d}
+            if invented:
+                self.warnings.append(f"Agent named drugs that Open Targets did not return: {sorted(invented)}")
+            pmids = {str(p.get("pmid", "")).strip() for p in args.get("key_publications", [])} - {""}
+            if pmids - self.known_pmids():
+                self.warnings.append(f"Agent cited PMIDs that PubMed did not return: {sorted(pmids - self.known_pmids())}")
             self.final = args
             return {"status": "report received"}, f"{len(args.get('candidates', []))} candidates ranked"
 
         return {"error": f"unknown tool {name}"}, f"unknown tool {name}"
 
+    def execute_once(self, name, args):
+        """Same tool + same arguments twice: answer with a short note instead of re-sending the data."""
+        key = (name, json.dumps({k: v for k, v in args.items() if k != "reason"}, sort_keys=True))
+        if key in self.calls_seen and name != "finish_report":
+            return ({"note": "Duplicate call: you already have this result above. Use it and move on."},
+                    "duplicate call skipped")
+        self.calls_seen.add(key)
+        return self.execute(name, args)
 
-def run_agent(case, max_steps=MAX_STEPS, on_event=print):
+
+def generic_file_name(path):
+    """Never send the real file name to the LLM: it may contain a patient's name."""
+    name = Path(path).name.lower()
+    if name.endswith(".gz"):
+        return "patient.vcf.gz"
+    return "patient.vcf" if name.endswith(".vcf") else "patient.txt"
+
+
+def run_agent(case, max_steps=MAX_STEPS, on_event=print, model=None):
     """Let Grok drive the analysis. on_event(dict) is called for every step (UI hook)."""
     run = CaseRun(case)
     history = [{"role": "system", "content": SYSTEM_PROMPT},
                {"role": "user", "content": f"Patient phenotype: {case['phenotype']}\n"
-                                           f"Variant file: {Path(case['variants_file']).name}"}]
+                                           f"Variant file: {generic_file_name(case['variants_file'])}"}]
     for step in range(1, max_steps + 1):
-        answer = llm.respond(history, TOOLS)
+        answer = llm.respond(history, TOOLS, model=model)
         if not answer["ok"]:
             run.warnings.append(answer["error"])
             on_event({"step": step, "type": "error", "text": answer["error"]})
@@ -258,7 +401,7 @@ def run_agent(case, max_steps=MAX_STEPS, on_event=print):
             except json.JSONDecodeError:
                 args = {}
             started = time.time()
-            output, summary = run.execute(call["name"], args)
+            output, summary = run.execute_once(call["name"], args)
             event = {"step": step, "type": "tool", "tool": call["name"], "reason": args.get("reason", ""),
                      "args": {k: v for k, v in args.items() if k not in ("reason", "summary", "candidates",
                                                                        "limitations")},
@@ -272,17 +415,19 @@ def run_agent(case, max_steps=MAX_STEPS, on_event=print):
             break
     if not run.final:
         run.warnings.append(f"Agent stopped after {max_steps} steps without finishing.")
-    run.usage["model"] = llm.current_model()
+    run.usage["model"] = model or llm.current_model()
     return run
 
 
-def save_run(run):
+def save_run(run, folder=RUNS_DIR):
     """Store the full run (inputs, every tool result, steps, conclusion) as JSON."""
-    RUNS_DIR.mkdir(exist_ok=True)
+    folder.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-    path = RUNS_DIR / f"{run.case.get('id', 'case')}-{stamp}.json"
+    path = folder / f"{run.case.get('id', 'case')}-{stamp}.json"
     data = {"case": {k: v for k, v in run.case.items() if k != "expected_gene"},
-            "triage": run.triage, "extra": run.extra, "steps": run.steps, "final": run.final,
+            "triage": run.triage, "extra": run.extra, "hpo_terms": run.hpo_terms, "therapy": run.therapy,
+            "literature": run.literature,
+            "steps": run.steps, "final": run.final,
             "warnings": run.warnings, "usage": run.usage, "created": stamp}
     path.write_text(json.dumps(data, indent=1, default=str))
     return path
@@ -315,7 +460,7 @@ if __name__ == "__main__":
     if args.case:
         case = load_case(args.case)
     elif args.vcf:
-        case = {"id": Path(args.vcf).stem, "title": Path(args.vcf).name,
+        case = {"id": "cli-case", "title": "Command-line case",  # never the file name (privacy)
                 "phenotype": args.phenotype, "variants_file": args.vcf}
     else:
         parser.error("give a case.json or --vcf")

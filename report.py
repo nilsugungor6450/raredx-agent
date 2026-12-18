@@ -43,6 +43,57 @@ def _evidence_section(gene):
     return "\n".join(lines)
 
 
+def _paper(p):
+    return f"{_link('PMID ' + p['pmid'], p['url'])} ({p['year']}, {p['journal']}): {(p['title'] or '').rstrip('.')}"
+
+
+def _literature_section(picks, literature):
+    if not literature:
+        return []
+    out = ["", "## Literature (PubMed)"]
+    papers = {p["pmid"]: p for r in literature.values()
+              for p in r["cited_in_clinvar_for_this_variant"] + r["mention_this_protein_change"]
+              + r["gene_disease"]["most_relevant"]}
+    if picks:
+        out.append("**Key publications chosen by the agent:**")
+        out += [f"- {_paper(papers[p['pmid']])}. *{p.get('relevance', '')}*" if p["pmid"] in papers
+                else f"- PMID {p['pmid']} (not returned by the tool; ignore)" for p in picks]
+    for gene, r in literature.items():
+        out += ["", f"**{gene}, papers cited in ClinVar for this variant:**"]
+        out += [f"- {_paper(p)}" for p in r["cited_in_clinvar_for_this_variant"]] or ["- none"]
+        out += [f"**{gene} + {r['disease'] or 'variants'}: {r['gene_disease']['total_papers']} papers; most relevant:**"]
+        out += [f"- {_paper(p)}" for p in r["gene_disease"]["most_relevant"]] or ["- none"]
+    return out
+
+
+def _therapy_section(hypotheses, therapy):
+    out = ["", "## Therapy and drug-repurposing hypotheses",
+           "> Research hypotheses from Open Targets, **not treatment advice**."]
+    if hypotheses:
+        out += ["", "| Drug | Level | Stage | Rationale (agent) | Caution |", "|---|---|---|---|---|"]
+        for h in hypotheses:
+            out.append(f"| {h.get('drug')} | {h.get('level')} | {h.get('stage', '-')} | "
+                       f"{(h.get('rationale') or '').replace('|', '/')} | {(h.get('caution') or '-').replace('|', '/')} |")
+    for gene, result in therapy.items():
+        t = result["target"]
+        if t["ok"]:
+            out += ["", f"**{gene}, drugs acting on the gene** ({_link('Open Targets', t['url'])}: "
+                        f"{t['drug_count']} rows; tractability: {', '.join(t['tractable']) or 'none'})"]
+            out += [f"- {_link(d['drug'], d['url'])} ({d['stage']}): {d['mechanism']}"
+                    + (f". **Caution:** {d['direction_caution']}" if d.get("direction_caution") else "")
+                    for d in t["drugs"][:5]] or ["- none"]
+            if t["pathways"]:
+                out.append("- Pathways (Reactome): " + "; ".join(p["name"] for p in t["pathways"]))
+        for dis in result["diseases"]:
+            if dis["ok"]:
+                out += ["", f"**{dis['name']}, drugs for the disease** ({_link('Open Targets', dis['url'])}: "
+                            f"{dis['drug_count']} rows)"]
+                out += [f"- {_link(d['drug'], d['url'])} ({d['stage']}): {d['mechanism']}"
+                        + (f" (targets {', '.join(d['drug_targets'])})" if d["drug_targets"] else "")
+                        for d in dis["drugs"][:6]] or ["- none"]
+    return out
+
+
 def build_report(run):
     case, final, triage = run.case, run.final, run.triage
     out = [f"# RareDx report: {case.get('title', case.get('id'))}", "", DISCLAIMER, "",
@@ -66,6 +117,8 @@ def build_report(run):
             out.append(f"| {i} | {cand.get('gene')} | {', '.join(cand.get('variant_ids', []))} | "
                        f"{cand.get('phenotype_fit')} | {cand.get('assessment', '').replace('|', '/')} |")
         out += ["", f"**Limitations (agent):** {final.get('limitations', '')}"]
+        out += _literature_section(final.get("key_publications") or [], run.literature)
+        out += _therapy_section(final.get("therapy_hypotheses") or [], run.therapy)
     else:
         out.append("_The agent did not finish; see warnings._")
     for w in run.warnings:
@@ -83,7 +136,8 @@ def build_report(run):
     u = run.usage
     out += ["", "## Sources and run details",
             "Ensembl VEP REST (GRCh38) · gnomAD v4 · ClinVar (NCBI E-utilities) · HPO / Monarch Initiative "
-            "(phenotype similarity, inheritance) · scoring: Tavtigian 2020 (PMID 32720330), Pejaver 2022 "
+            "(phenotype similarity, inheritance) · PubMed · Open Targets Platform (drugs, tractability, Reactome "
+            "pathways) · scoring: Tavtigian 2020 (PMID 32720330), Pejaver 2022 "
             "(PMID 36413997), Richards 2015 (PMID 25741868); phenotype/inheritance points are our own heuristic.",
             f"Model {u.get('model')} · {u['llm_calls']} LLM calls ({u['cached_calls']} from cache) · "
             f"{u['input_tokens']} input / {u['output_tokens']} output tokens · estimated cost ${u['cost_usd']:.4f}"]
