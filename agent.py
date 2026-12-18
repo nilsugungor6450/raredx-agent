@@ -424,6 +424,10 @@ def save_run(run, folder=RUNS_DIR):
     folder.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     path = folder / f"{run.case.get('id', 'case')}-{stamp}.json"
+    n = 1
+    while path.exists():  # two runs of the same case within one second
+        n += 1
+        path = folder / f"{run.case.get('id', 'case')}-{stamp}-{n}.json"
     data = {"case": {k: v for k, v in run.case.items() if k != "expected_gene"},
             "triage": run.triage, "extra": run.extra, "hpo_terms": run.hpo_terms, "therapy": run.therapy,
             "literature": run.literature,

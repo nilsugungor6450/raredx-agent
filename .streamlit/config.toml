@@ -1,5 +1,25 @@
 [theme]
-primaryColor = "#7c4dff"
+base = "light"
+primaryColor = "#0f766e"
+backgroundColor = "#f5f7fb"
+secondaryBackgroundColor = "#eef2f7"
+textColor = "#0b1324"
+linkColor = "#0f766e"
+borderColor = "#e3e8f0"
+showWidgetBorder = true
+baseRadius = "0.6rem"
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+headingFont = "'Space Grotesk':https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&display=swap"
+codeFont = "'JetBrains Mono':https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap"
+dataframeHeaderBackgroundColor = "#f1f5f9"
+chartCategoricalColors = ["#0f766e", "#6d28d9", "#1d4ed8", "#b45309", "#e11d48", "#5eead4"]
+
+[theme.sidebar]
+backgroundColor = "#0b1f3a"
+secondaryBackgroundColor = "#13294a"
+textColor = "#dbe4f0"
+borderColor = "#1e3a5f"
+primaryColor = "#5eead4"
 
 [server]
 maxUploadSize = 50

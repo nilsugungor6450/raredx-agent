@@ -1,17 +1,21 @@
 """RareDx Agent: a shared Streamlit workspace.
 
-Pages: Analyze (run the agent live), Case library (shared analyses), Benchmark, How it works.
+Pages: Analyze (run the agent live), Case library (shared analyses), Benchmark, Method.
 Run locally:  streamlit run app.py
 On Streamlit Community Cloud the keys come from the app's Secrets (same names as in .env).
+Look and feel (styles, graphics, charts) live in ui.py.
 """
 import json
 import os
+import shutil
 import uuid
 from datetime import datetime
 from pathlib import Path
 from types import SimpleNamespace
 
 import streamlit as st
+
+import ui
 
 ROOT = Path(__file__).resolve().parent
 LIBRARY = ROOT / "library"   # curated runs, committed to git: everyone with the link sees them
@@ -22,8 +26,12 @@ DEMO_CASES = sorted(ROOT.glob("demo_case/*/case.json"))
 MAX_RUNS_PER_SESSION = 3     # protects the API budget of a public deployment
 MODELS = {"grok-4.7 (most capable)": "grok-4.7",
           "grok-4.20 non-reasoning (cheaper)": "grok-4.20-0309-non-reasoning"}
+SOURCES = [("Ensembl VEP", "annotation"), ("gnomAD v4", "frequency"), ("ClinVar", "significance"),
+           ("HPO / Monarch", "phenotype"), ("PubMed", "literature"), ("Open Targets", "therapy"),
+           ("Grok (xAI)", "reasoning")]
 
-st.set_page_config(page_title="RareDx Agent", page_icon="🧬", layout="wide")
+st.set_page_config(page_title="RareDx Agent", page_icon=":material/genetics:", layout="wide")
+ui.apply_theme()
 
 # Streamlit Cloud: copy Secrets into environment variables, which llm.py reads.
 try:
@@ -35,6 +43,7 @@ except Exception:  # no secrets.toml locally: .env is used instead
 
 import report  # noqa: E402  (imported after the secrets are in place)
 from agent import generic_file_name, load_case, run_agent, save_run  # noqa: E402
+from scoring import rank_genes  # noqa: E402
 
 
 def session_id():
@@ -50,8 +59,12 @@ def as_run(data):
     return SimpleNamespace(**{**defaults, **data})
 
 
+def top_gene(data):
+    return ((data.get("final") or {}).get("candidates") or [{}])[0].get("gene")
+
+
 def saved_runs():
-    """(label, path, shared?) for every saved run, newest first."""
+    """Every saved run (shared library first, then this server), newest first."""
     items = []
     for folder, shared in ((LIBRARY, True), (RUNS, False)):
         for path in folder.glob("*.json"):
@@ -59,24 +72,20 @@ def saved_runs():
                 data = json.loads(path.read_text())
             except (OSError, ValueError):
                 continue
-            top = ((data.get("final") or {}).get("candidates") or [{}])[0].get("gene", "unfinished")
-            items.append({"path": path, "shared": shared, "created": data.get("created", ""),
-                          "title": data["case"].get("title", path.stem), "top": top,
+            items.append({"path": path, "shared": shared, "data": data, "created": data.get("created", ""),
+                          "title": data["case"].get("title", path.stem), "top": top_gene(data) or "unfinished",
                           "model": (data.get("usage") or {}).get("model", "?")})
     return sorted(items, key=lambda i: i["created"], reverse=True)
 
 
-# --- rendering --------------------------------------------------------------------------
+# --- rendering a run --------------------------------------------------------------------
 def show_event(event, box):
-    """One live step of the agent, written into the status box."""
+    """One live step of the agent, appended to the status box."""
     with box:
         if event["type"] == "tool":
-            args = ", ".join(f"{k}={v}" for k, v in event["args"].items())
-            st.markdown(f"**Step {event['step']} · `{event['tool']}`**" + (f"  ({args[:120]})" if args else ""))
-            st.caption(f"Why: {event['reason']}")
-            st.markdown(f"→ {event['summary']}" + ("  *(from cache)*" if event.get("llm_cached") else ""))
+            ui.step(event)
         elif event["type"] == "message":
-            with st.expander(f"Step {event['step']} · agent note", expanded=False):
+            with st.expander(f"Step {event['step']}: note from the agent"):
                 st.markdown(event["text"])
         else:
             st.error(event["text"])
@@ -91,128 +100,203 @@ def candidates_table(triage):
             "Rank": rank, "Gene": g["gene"], "Gene score": g["score"],
             "Best variant": v["hgvs"], "Protein": v["protein"] or "-", "Zygosity": v["zygosity"] or "-",
             "Variant points": v["points"], "Category": v["category"],
-            "ClinVar": f"{c['classification']} ({c['stars']}*)" if c.get("ok") and c.get("found") else "not in ClinVar",
+            "ClinVar": f"{c['classification']} ({c['stars']} star)" if c.get("ok") and c.get("found")
+            else "not in ClinVar",
             "Gene-level evidence": ", ".join(f"{e['code']} {e['points']:+d}" for e in g["gene_evidence"]) or "-",
         })
-    st.dataframe(rows, hide_index=True, use_container_width=True)
+    scores = [r["Gene score"] for r in rows] or [0]
+    st.dataframe(rows, hide_index=True, width="stretch", column_config={
+        "Gene score": st.column_config.ProgressColumn(
+            "Gene score", format="%d", min_value=min(0, min(scores)), max_value=max(1, max(scores)))})
 
 
-def evidence_tab(triage):
-    for g in triage["genes"][:3]:
-        with st.expander(f"{g['gene']} (gene score {g['score']})", expanded=g is triage["genes"][0]):
-            for e in g["gene_evidence"]:
-                st.markdown(f"- **{e['code']} {e['points']:+d}**: {e['reason']}")
-            for v in g["variants"][:3]:
-                st.markdown(f"**{v['hgvs']}** ({v['protein'] or 'no protein change'}, {v['zygosity'] or '?'}): "
-                            f"**{v['points']} points**, {v['category']}")
+def evidence_tab(triage, key):
+    genes = triage["genes"][:3]
+    if not genes:
+        st.caption("No candidate genes.")
+        return
+    index = st.radio("Candidate", range(len(genes)), horizontal=True, key=key,
+                     format_func=lambda i: f"{genes[i]['gene']} (score {genes[i]['score']})")
+    gene = genes[index]
+    if gene["gene_evidence"]:
+        ui.label("Gene-level evidence", "target")
+        for e in gene["gene_evidence"]:
+            st.markdown(f"- **{e['code']} {e['points']:+d}**: {e['reason']}")
+    for v in gene["variants"][:3]:
+        with st.container(border=True):
+            st.markdown(f"**{v['hgvs']}** &nbsp; {v['protein'] or 'no protein change'}, "
+                        f"{v['zygosity'] or 'zygosity unknown'}")
+            ui.category_scale(v["points"])
+            ui.evidence_bars(v)
+            with st.expander("Why each point was given"):
                 for e in v["evidence"]:
-                    src = f"[{e['source']}]({e['source']})" if str(e["source"]).startswith("http") else e["source"]
+                    src = f"[source]({e['source']})" if str(e["source"]).startswith("http") else e["source"]
                     st.markdown(f"- `{e['code']} {e['points']:+d}` {e['reason']} *({src})*")
+
+
+def verdict(final, triage, usage):
+    top = final["candidates"][0]
+    genes = (triage or {}).get("genes", [])
+    names = [g["gene"] for g in genes]
+    side = []
+    if top["gene"] in names:
+        i = names.index(top["gene"])
+        side.append(f"Gene score {genes[i]['score']}, #{i + 1} in the deterministic ranking")
+        others = [g for g in genes if g["gene"] != top["gene"]]
+        if others:
+            side.append(f"Next candidate: {others[0]['gene']} ({others[0]['score']})")
+    side.append(f"Model {usage.get('model', 'n/a')}")
+    ui.verdict(top["gene"], top.get("phenotype_fit"), top.get("variant_ids", []), side)
 
 
 def show_run(data):
     run = as_run(data)
     case, final, triage, usage = run.case, run.final, run.triage, run.usage
-    st.subheader(case.get("title", case.get("id")))
-    st.markdown(f"**Phenotype:** {case['phenotype']}")
+    key = f"{case.get('id')}-{data.get('created')}"
+    st.markdown(f"### {case.get('title', case.get('id'))}")
+    ui.card("Patient phenotype", case["phenotype"], "user")
     if run.hpo_terms:
-        st.markdown("**HPO terms (verified):** " + " · ".join(
-            f"[{t['id']}](https://hpo.jax.org/browse/term/{t['id']}) {t['name']}" for t in run.hpo_terms))
+        ui.label("Phenotype terms, each verified against the HPO", "check")
+        st.markdown(" &middot; ".join(f"[{t['id']}](https://hpo.jax.org/browse/term/{t['id']}) {t['name']}"
+                                      for t in run.hpo_terms))
     for w in run.warnings:
-        st.warning(w)
+        st.warning(w, icon=":material/warning:")
 
     if final and final.get("candidates"):
-        top = final["candidates"][0]
-        st.success(f"**Most likely candidate: {top['gene']}** · phenotype fit: {top.get('phenotype_fit')} · "
-                   f"{', '.join(top.get('variant_ids', []))}")
-        st.markdown(final.get("summary", ""))
+        verdict(final, triage, usage)
+        with st.container(border=True):
+            ui.label("Agent interpretation", "chip")
+            st.markdown(final.get("summary", ""))
     else:
-        st.error("The agent did not finish this case.")
+        ui.verdict_failed("The agent did not finish this case. The warnings above say why.")
 
-    cols = st.columns(4)
-    if triage:
-        cols[0].metric("Variants in file", triage["counts"]["variants_in_file"])
-        cols[1].metric("Candidates scored", triage["counts"]["candidates"])
-    cols[2].metric("Agent steps", len(run.steps))
-    cols[3].metric("Est. LLM cost", f"${usage.get('cost_usd', 0):.3f}", help=f"model {usage.get('model')}")
+    counts = (triage or {}).get("counts", {})
+    ui.stats([("file", counts.get("variants_in_file", "-"), "Variants in the file"),
+              ("filter", counts.get("candidates", "-"), "Protein-affecting candidates"),
+              ("route", len(run.steps), "Agent steps"),
+              ("coin", f"${usage.get('cost_usd', 0):.3f}", "Estimated model cost")])
 
-    tabs = st.tabs(["Candidates", "Evidence", "Literature", "Therapy hypotheses", "Agent steps", "Full report"])
+    tabs = st.tabs(["Ranking", "Evidence", "Literature", "Therapy", "Agent steps", "Report"])
     with tabs[0]:
         if triage:
+            left, right = st.columns([1, 1.25], gap="large")
+            with left:
+                ui.label("From file to candidate", "filter")
+                ui.funnel([("Variants in the file", counts["variants_in_file"]),
+                           ("Annotated by VEP", counts["annotated"]),
+                           ("Protein-affecting candidates", counts["candidates"]),
+                           ("Genes ranked", len(triage["genes"])),
+                           ("Genes matched to phenotype", len(triage.get("phenotype_matches") or {}))])
+            with right:
+                ui.label("What each gene score is made of", "layers")
+                ui.score_composition(triage["genes"])
             candidates_table(triage)
-            st.caption("Deterministic, transparent scoring. The agent's interpretation is in the summary above.")
+            st.caption("Deterministic scoring, rules on the Method page. The agent's interpretation is above.")
+        else:
+            st.caption("The agent did not reach the triage step.")
     with tabs[1]:
         if triage:
-            evidence_tab(triage)
+            evidence_tab(triage, key=f"evidence-{key}")
     with tabs[2]:
         st.markdown("\n".join(report._literature_section((final or {}).get("key_publications") or [],
                                                          run.literature)) or "_No literature step in this run._")
     with tabs[3]:
+        chosen = {(h.get("drug") or "").upper() for h in (final or {}).get("therapy_hypotheses") or []}
+        if run.therapy:
+            ui.label("Open Targets drugs by clinical stage (faded: not named by the agent)", "pill")
+            if not ui.drug_stages(run.therapy, chosen):
+                st.caption("Open Targets lists no drug for these genes or their diseases.")
         st.markdown("\n".join(report._therapy_section((final or {}).get("therapy_hypotheses") or [],
                                                       run.therapy)))
     with tabs[4]:
-        st.dataframe([{"Step": s["step"], "Tool": s["tool"], "Why": s["reason"], "Result": s["summary"],
-                       "Seconds": s.get("seconds")} for s in run.steps], hide_index=True, use_container_width=True)
+        tool_steps = [s for s in run.steps if s.get("type", "tool") == "tool"]
+        for i, s in enumerate(tool_steps):
+            ui.step(s, last=i == len(tool_steps) - 1)
+        if not tool_steps:
+            st.caption("No tool calls recorded.")
     with tabs[5]:
         markdown = report.build_report(run)
         c1, c2 = st.columns(2)
-        c1.download_button("Download report (.md)", markdown, file_name=f"{case.get('id', 'case')}_report.md")
+        c1.download_button("Download report (.md)", markdown, file_name=f"{case.get('id', 'case')}_report.md",
+                           icon=":material/description:", width="stretch")
         c2.download_button("Download full run (.json)", json.dumps(data, default=str),
-                           file_name=f"{case.get('id', 'case')}_run.json",
-                           help="Share this file: anyone can open it in the Case library.")
+                           file_name=f"{case.get('id', 'case')}_run.json", icon=":material/download:",
+                           width="stretch", help="Share this file: anyone can open it in the Case library.")
         st.markdown(markdown)
 
 
 # --- pages ------------------------------------------------------------------------------
 def page_analyze():
-    st.title("🧬 RareDx Agent")
-    st.caption("From a patient's variants and phenotype to ranked candidate genes, evidence and therapy "
-               "hypotheses. Every claim traces back to a public database. Research support, not a diagnosis.")
+    ui.hero("Rare-disease variant interpretation", "RareDx Agent",
+            "From a patient's variants and phenotype to ranked candidate genes, the evidence behind each one, "
+            "and therapy hypotheses. Every claim traces back to a public database.",
+            [("layers", "7 public data sources"), ("check", "Every claim traced to its source"),
+             ("alert", "Research support, not a diagnosis")])
 
-    source = st.radio("Input", ["Demo case", "Upload your own"], horizontal=True)
-    if source == "Demo case":
-        cases = {load_case(p)["title"]: p for p in DEMO_CASES}
-        case = load_case(cases[st.selectbox("Case", list(cases))])
-        case.pop("hpo_terms", None)  # the agent maps the phenotype itself
-        st.info(f"**Phenotype:** {case['phenotype']}")
-        st.caption("Synthetic spike-in case built from real ClinVar records (not a real patient).")
-    else:
-        st.warning("Do not upload identifiable patient data: variants are sent to public APIs "
-                   "(Ensembl, gnomAD, NCBI, Monarch, Open Targets) and the phenotype text to the LLM "
-                   "provider (xAI). Your analysis stays private to this browser session and is not "
-                   "listed in the Case library; download the run file to keep it.")
-        upload = st.file_uploader("Variant file (VCF on GRCh38, or one HGVS / chrom-pos-ref-alt per line)",
-                                  type=["vcf", "gz", "txt"])
-        phenotype = st.text_area("Phenotype (free text, English)", placeholder="Sex: female. 4-year-old girl with ...")
-        if not upload or not phenotype.strip():
-            st.stop()
-        stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-        folder = UPLOADS / f"{session_id()}-{stamp}"
-        folder.mkdir(parents=True, exist_ok=True)
-        path = folder / generic_file_name(upload.name)  # the original file name is never stored
-        path.write_bytes(upload.getvalue())
-        case = {"id": f"upload-{stamp}", "title": f"Uploaded case ({stamp})", "private": True,
-                "phenotype": phenotype.strip(), "variants_file": str(path)}
+    left, right = st.columns([1.7, 1], gap="large")
+    upload = None
+    with left, st.container(border=True):
+        ui.label("Patient case", "user")
+        source = st.radio("Input", ["Demo case", "Upload your own"], horizontal=True,
+                          label_visibility="collapsed")
+        if source == "Demo case":
+            cases = {load_case(p)["title"]: p for p in DEMO_CASES}
+            case = load_case(cases[st.selectbox("Case", list(cases))])
+            case.pop("hpo_terms", None)  # the agent maps the phenotype itself
+            ui.card(None, case["phenotype"])
+            st.caption("Synthetic case: a real pathogenic ClinVar variant hidden among real benign and carrier "
+                       "variants. Not a real patient.")
+        else:
+            st.warning("Do not upload identifiable patient data: variants go to public APIs (Ensembl, gnomAD, "
+                       "NCBI, Monarch, Open Targets) and the phenotype text to the LLM provider (xAI). The "
+                       "analysis stays private to this browser session; download the run file to keep it.",
+                       icon=":material/shield:")
+            upload = st.file_uploader("Variant file (VCF on GRCh38, or one HGVS / chrom-pos-ref-alt per line)",
+                                      type=["vcf", "gz", "txt"])
+            phenotype = st.text_area("Phenotype (free text, English)", height=130,
+                                     placeholder="Sex: female. Age 4 years. Clinical features: ...")
+            case = ({"title": "Uploaded case", "private": True, "phenotype": phenotype.strip()}
+                    if upload and phenotype.strip() else None)
 
-    model = MODELS[st.selectbox("Model", list(MODELS))]
     used = st.session_state.get("runs_used", 0)
-    if st.button("Run the agent", type="primary", disabled=used >= MAX_RUNS_PER_SESSION):
+    with right, st.container(border=True):
+        ui.label("Run the agent", "chip")
+        model = MODELS[st.selectbox("Model", list(MODELS))]
+        start = st.button("Run the agent", type="primary", width="stretch", icon=":material/play_arrow:",
+                          disabled=case is None or used >= MAX_RUNS_PER_SESSION)
+        if used >= MAX_RUNS_PER_SESSION:
+            st.caption("Run limit for this session reached. Browse the Case library instead.")
+        else:
+            st.caption(f"{MAX_RUNS_PER_SESSION - used} of {MAX_RUNS_PER_SESSION} runs left in this session. "
+                       "A run takes one to three minutes; repeated runs come from the cache.")
+        st.markdown("1. Map the phenotype to HPO terms\n2. Triage every variant\n"
+                    "3. Investigate the strongest candidates\n4. Find papers and drugs\n5. Write a checked report")
+
+    if start:
         st.session_state["runs_used"] = used + 1
-        with st.status("The agent is working: it decides which tool to call next...", expanded=True) as status:
+        folder = None
+        if case.get("private"):
+            # the file is written only now, and its folder is removed right after the run
+            stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+            folder = UPLOADS / f"{session_id()}-{stamp}"
+            folder.mkdir(parents=True, exist_ok=True)
+            path = folder / generic_file_name(upload.name)  # the original file name is never stored
+            path.write_bytes(upload.getvalue())
+            case = {**case, "id": f"upload-{stamp}", "title": f"Uploaded case ({stamp})",
+                    "variants_file": str(path)}
+        with st.status("The agent is working: it decides which tool to call next", expanded=True) as status:
             box = st.container()
             try:
                 run = run_agent(case, on_event=lambda e: show_event(e, box), model=model)
             finally:
-                if case.get("private"):  # do not keep the uploaded file on the server
-                    Path(case["variants_file"]).unlink(missing_ok=True)
+                if folder:
+                    shutil.rmtree(folder, ignore_errors=True)
             # uploaded cases go to a per-session folder that the Case library never lists
-            path = save_run(run, PRIVATE / session_id() if case.get("private") else RUNS)
-            label = (f"Done: {run.usage['llm_calls']} LLM calls ({run.usage['cached_calls']} from cache), "
-                     f"est. ${run.usage['cost_usd']:.3f}")
-            status.update(label=label, state="complete" if run.final else "error", expanded=False)
-        st.session_state["current_run"] = str(path)
-    if used >= MAX_RUNS_PER_SESSION:
-        st.caption(f"Run limit for this session reached ({MAX_RUNS_PER_SESSION}). Browse the Case library instead.")
+            saved = save_run(run, PRIVATE / session_id() if case.get("private") else RUNS)
+            status.update(label=f"Finished: {run.usage['llm_calls']} model calls "
+                                f"({run.usage['cached_calls']} from cache), about ${run.usage['cost_usd']:.3f}",
+                          state="complete" if run.final else "error", expanded=False)
+        st.session_state["current_run"] = str(saved)
 
     if st.session_state.get("current_run"):
         st.divider()
@@ -220,9 +304,9 @@ def page_analyze():
 
 
 def page_library():
-    st.title("📚 Case library")
-    st.caption("Shared analyses. Curated runs live in the repository's `library/` folder, so everyone with the "
-               "link sees the same cases; new runs on this server are listed too.")
+    ui.page_header("Shared analyses", "Case library",
+                   "Curated runs live in the repository's library folder, so everyone with the link opens the "
+                   "same cases. Runs made on this server are listed too; uploaded cases never are.")
     shared_file = st.file_uploader("Open a run file someone shared with you (.json)", type=["json"])
     if shared_file:
         show_run(json.loads(shared_file.getvalue()))
@@ -231,81 +315,124 @@ def page_library():
     if not items:
         st.info("No saved runs yet. Run a case on the Analyze page.")
         return
-    labels = [f"{'📌 ' if i['shared'] else ''}{i['title']} · top gene {i['top']} · {i['model']} · {i['created']}"
-              for i in items]
-    choice = items[labels.index(st.selectbox("Saved runs (📌 = shared library)", labels))]
-    if not choice["shared"] and st.button("Add this run to the shared library"):
-        target = LIBRARY / choice["path"].name
+    index = st.selectbox("Saved analyses", range(len(items)), format_func=lambda i: (
+        f"{'Shared' if items[i]['shared'] else 'This server'}  |  {items[i]['title']}  |  "
+        f"top gene {items[i]['top']}  |  {items[i]['model']}  |  {items[i]['created']}"))
+    choice = items[index]
+    if not choice["shared"] and st.button("Add this run to the shared library", icon=":material/push_pin:"):
         LIBRARY.mkdir(exist_ok=True)
+        target = LIBRARY / choice["path"].name
         target.write_text(choice["path"].read_text())
         st.success(f"Copied to {target.relative_to(ROOT)}. Commit and push it to share it with your team.")
-    show_run(json.loads(choice["path"].read_text()))
+    st.divider()
+    show_run(choice["data"])
+
+
+def benchmark_rows():
+    """One row per demo case with a run in the shared library (newest run per case)."""
+    runs = {}
+    for item in saved_runs():
+        if item["shared"]:
+            runs.setdefault(item["data"]["case"]["id"], item["data"])
+    rows = []
+    for path in DEMO_CASES:
+        case = json.loads(path.read_text())
+        run = runs.get(case["id"])
+        if not run or not run.get("triage"):
+            continue
+        expected = case["expected_gene"]
+        with_pheno = [g["gene"] for g in run["triage"]["genes"]]
+        without = [g["gene"] for g in rank_genes(list(run["triage"]["scored"].values()))]
+        rows.append({"case": case["title"], "expected": expected, "top": top_gene(run),
+                     "with": with_pheno.index(expected) + 1 if expected in with_pheno else None,
+                     "without": without.index(expected) + 1 if expected in without else None,
+                     "steps": len(run.get("steps", [])), "model": run["usage"].get("model"),
+                     "cost": run["usage"].get("cost_usd", 0)})
+    return rows
 
 
 def page_benchmark():
-    st.title("📊 Benchmark")
-    st.markdown("Each demo case hides one real pathogenic ClinVar variant (the cause) in a background of real "
-                "benign variants **plus three real carrier variants** in recessive genes (PAH, CFTR, GJB2). "
-                "The carriers score as high as the cause, so only phenotype and inheritance can separate them.")
-    rows = []
-    library = [i for i in saved_runs() if i["shared"]]
-    for path in DEMO_CASES:
-        case = json.loads(path.read_text())
-        run = next((json.loads(i["path"].read_text()) for i in library
-                    if json.loads(i["path"].read_text())["case"]["id"] == case["id"]), None)
-        if not run:
-            continue
-        genes = [g["gene"] for g in (run.get("triage") or {}).get("genes", [])]
-        top = ((run.get("final") or {}).get("candidates") or [{}])[0].get("gene")
-        rows.append({"Case": case["title"], "Expected gene": case["expected_gene"],
-                     "Agent's #1": top, "Correct": "✅" if top == case["expected_gene"] else "❌",
-                     "Rank in scoring (with phenotype)": genes.index(case["expected_gene"]) + 1
-                     if case["expected_gene"] in genes else None,
-                     "Model": run["usage"].get("model"), "Est. cost": f"${run['usage'].get('cost_usd', 0):.3f}"})
-    if rows:
-        st.dataframe(rows, hide_index=True, use_container_width=True)
-        st.metric("Expected gene ranked #1 by the agent", f"{sum(r['Correct'] == '✅' for r in rows)}/{len(rows)}")
-    st.markdown("Without phenotype, the scoring alone puts SCN1A at #3 and MECP2 at #4 (carriers on top). "
-                "Reproduce everything with `python evaluate.py --agent`.")
+    ui.page_header("Evaluation", "Benchmark",
+                   "Each demo case hides one real pathogenic ClinVar variant among real benign variants and three "
+                   "real carrier variants in recessive genes. The carriers score as high as the true cause, so "
+                   "variant scoring alone cannot separate them: only phenotype and inheritance can.")
+    rows = benchmark_rows()
+    if not rows:
+        st.info("No library runs found. Run `python evaluate.py --agent` and add the runs to `library/`.")
+        return
+    correct = sum(r["top"] == r["expected"] for r in rows)
+    ui.stats([("target", f"{correct}/{len(rows)}", "True gene ranked first by the agent"),
+              ("route", f"{sum(r['steps'] for r in rows) / len(rows):.1f}", "Agent steps per case"),
+              ("coin", f"${sum(r['cost'] for r in rows) / len(rows):.3f}", "Model cost per case")])
+    shift = [{"case": r["expected"], "without": r["without"], "with": r["with"]}
+             for r in rows if r["with"] and r["without"]]
+    if shift:
+        with st.container(border=True):
+            ui.label("Where the true gene ranks: variant scoring alone, then with phenotype and inheritance",
+                     "layers")
+            ui.rank_shift(shift)
+    st.dataframe([{"Case": r["case"], "True gene": r["expected"], "Agent's first choice": r["top"],
+                   "Correct": "yes" if r["top"] == r["expected"] else "no",
+                   "Rank, variants only": r["without"], "Rank, with phenotype": r["with"],
+                   "Model": r["model"], "Cost": f"${r['cost']:.3f}"} for r in rows],
+                 hide_index=True, width="stretch")
+    st.caption("Both ranks are recomputed from the saved runs. Reproduce everything with "
+               "`python evaluate.py --agent`.")
 
 
-def page_how():
-    st.title("⚙️ How it works")
-    st.markdown("""
-**1. Map the phenotype**: the agent turns the clinical text into HPO terms, each verified by the Monarch API.
-**2. Triage the whole file** (deterministic, no LLM): Ensembl VEP annotates every variant; protein-affecting
-candidates get gnomAD frequency and ClinVar significance; each gene's diseases are compared with the patient's
-phenotype (Monarch semantic similarity) and inheritance is checked against zygosity.
-**3. Investigate**: the agent (Grok) decides which candidates to inspect and which tools to call.
-**4. Literature and therapy**: PubMed (papers cited in ClinVar, gene + disease) and Open Targets (drugs for the
-gene and its disease, with a warning when a drug inhibits a gene whose loss causes the disease).
-**5. Report**: tables come straight from the tools; only the interpretation is written by the LLM, and it is checked:
-variant IDs, HPO IDs, PMIDs and drug names the tools never returned are flagged.
+def page_method():
+    ui.page_header("How it works", "Method", "What runs, in what order, and where every number comes from.")
+    ui.pipeline()
+    left, right = st.columns([1.15, 1], gap="large")
+    with left:
+        st.markdown("""
+**Phenotype.** The clinical text becomes HPO terms, each verified against the Monarch API. An ID the
+agent invents is rejected and reported.
 
+**Triage** (deterministic, no language model). Ensembl VEP annotates every variant. Protein-affecting
+candidates get their gnomAD frequency and ClinVar significance. Each candidate gene's diseases are
+compared with the patient's phenotype, and their inheritance is checked against the zygosity.
+
+**Investigate.** The agent decides which candidates deserve a closer look and which tools to call,
+and records why for every call.
+
+**Evidence.** PubMed supplies the papers ClinVar submitters cited and the gene-disease literature.
+Open Targets supplies drugs for the gene and its disease, with a warning when a drug inhibits a gene
+whose loss of function causes the disease.
+
+**Report.** Tables come straight from the tools. Only the interpretation is written by the model, and
+it is checked: variant IDs, HPO IDs, PMIDs and drug names that no tool returned are flagged.
+""")
+    with right, st.container(border=True):
+        ui.label("Point scale and categories", "layers")
+        ui.category_scale()
+        st.caption("Variant points add up to a category (Tavtigian 2020, PMID 32720330). The gene score adds "
+                   "two-hit, phenotype and inheritance points to the best variant.")
+        st.markdown("""
 | Evidence | Points | Source |
 |---|---|---|
-| Predicted loss of function (PVS1, applied at Strong) | +4 | Ensembl VEP |
-| Absent / rare in gnomAD (PM2_Supporting) | +1 | gnomAD v4 |
-| REVEL missense score (PP3 / BP4) | +4 ... -4 | Pejaver 2022 thresholds |
-| Different pathogenic missense at the same residue (PM5) | +2 | ClinVar |
-| ClinVar assertion, weighted by review stars | ±1 / ±2 / ±4 | ClinVar |
+| Predicted loss of function (PVS1, at Strong) | +4 | Ensembl VEP |
+| Absent or rare in gnomAD (PM2) | +1 | gnomAD v4 |
+| REVEL missense score (PP3 / BP4) | +4 to -4 | Pejaver 2022 |
+| Other pathogenic missense, same residue (PM5) | +2 | ClinVar |
+| ClinVar assertion, by review stars | ±1 / ±2 / ±4 | ClinVar |
 | Too common (BS1 / BA1) | -4 / -8 | gnomAD v4 |
-| Healthy homozygotes (BS2, moderate) | -2 | gnomAD v4 |
-| Two hits in a gene (recessive fit) | +2 | VCF genotype |
-| Best phenotype match among candidates | +4 / +2 | Monarch / HPO |
-| One heterozygous hit, recessive disease (carrier-like) | -3 | Monarch inheritance |
-
-Point scale: Tavtigian 2020 (PMID 32720330). Phenotype and inheritance points are our own heuristic.
-**Research-support tool, not a diagnosis.**
+| Healthy homozygotes (BS2) | -2 | gnomAD v4 |
+| Two qualifying hits in one gene | +2 | VCF genotype |
+| Best phenotype match among candidates | +4 / +2 | Monarch, HPO |
+| One heterozygous hit, recessive disease | -3 | Monarch |
 """)
+        st.caption("Phenotype and inheritance points are our own heuristic, not a published standard.")
+    st.info("Research-support tool: it ranks hypotheses for a specialist to examine. It does not make a "
+            "diagnosis and does not give treatment advice.", icon=":material/info:")
 
 
 PAGES = {"Analyze": page_analyze, "Case library": page_library, "Benchmark": page_benchmark,
-         "How it works": page_how}
+         "Method": page_method}
 with st.sidebar:
-    st.markdown("## 🧬 RareDx Agent")
+    ui.sidebar_brand()
     page = st.radio("Page", list(PAGES), label_visibility="collapsed")
     st.divider()
-    st.caption("Ensembl VEP · gnomAD · ClinVar · HPO/Monarch · PubMed · Open Targets · Grok (xAI)")
+    ui.sidebar_sources(SOURCES)
     st.caption("Research support only. Not for clinical decisions.")
 PAGES[page]()
