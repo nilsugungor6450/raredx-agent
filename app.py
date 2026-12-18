@@ -27,9 +27,9 @@ MAX_RUNS_PER_SESSION = 3     # protects the API budget of a public deployment
 MODELS = {"grok-4.7 (most capable)": "grok-4.7",
           "grok-4.20 non-reasoning (cheaper)": "grok-4.20-0309-non-reasoning"}
 SOURCES = [("Ensembl VEP", "annotation"), ("gnomAD v4", "frequency"), ("ClinVar", "significance"),
-           ("HPO / Monarch", "phenotype"), ("PanelApp", "chip"), ("PubMed / Europe PMC", "literature"),
-           ("ClinicalTrials.gov", "pill"), ("Open Targets", "therapy"),
-           ("Grok (xAI)", "reasoning")]
+           ("HPO / Monarch", "phenotype"), ("PanelApp", "panels"), ("PubMed / Europe PMC", "literature"),
+           ("ClinicalTrials.gov", "trials"), ("Open Targets", "therapy"),
+           ("BAM/CRAM", "alignment"), ("Grok (xAI)", "reasoning")]
 
 st.set_page_config(page_title="RareDx Agent", page_icon=":material/genetics:", layout="wide")
 ui.apply_theme()
@@ -242,103 +242,157 @@ def show_run(data):
         st.markdown(markdown)
 
 
+def _decode_text(uploaded):
+    raw = uploaded.getvalue()
+    try:
+        return raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return raw.decode("latin-1", errors="replace")
+
+
+def _classify_uploads(files):
+    """Split mixed uploads into phenotype / variants / cnv / alignment."""
+    out = {"phenotype": None, "variants": None, "cnv": None, "alignment": None, "index": None, "notes": []}
+    for f in files or []:
+        name = (f.name or "").lower()
+        if name.endswith((".bam", ".cram")):
+            out["alignment"] = f
+        elif name.endswith((".bai", ".crai", ".csi")):
+            out["index"] = f
+        elif name.endswith((".bed",)) or (name.endswith(".tsv") and "cnv" in name):
+            out["cnv"] = f
+        elif name.endswith((".vcf", ".vcf.gz")) or name.endswith(".gz") and "vcf" in name:
+            out["variants"] = f
+        elif name.endswith((".md",)) or name.endswith("phenotype.txt") or "pheno" in name:
+            out["phenotype"] = f
+        elif name.endswith(".txt"):
+            text = _decode_text(f)
+            if text.lstrip().startswith("##fileformat=VCF") or text.lstrip().startswith("#CHROM"):
+                out["variants"] = f
+            elif out["phenotype"] is None:
+                out["phenotype"] = f
+            else:
+                out["variants"] = out["variants"] or f
+        else:
+            out["notes"].append(f"Ignored unsupported file: {f.name}")
+    return out
+
+
 # --- pages ------------------------------------------------------------------------------
 def page_analyze():
-    ui.hero("Rare-disease variant interpretation", "RareDx Agent",
-            "From a patient's variants and phenotype to ranked candidate genes, the evidence behind each one, "
-            "and therapy hypotheses. Every claim traces back to a public database.",
-            [("layers", "10+ public data sources"), ("check", "Every claim traced to its source"),
-             ("alert", "Research support, not a diagnosis")])
+    ui.hero(
+        "Rare-disease genetics",
+        "RareDx",
+        "Describe the patient, attach a VCF or HGVS list (and optionally BAM/CRAM, CNV BED). "
+        "The agent ranks Mendelian candidates with evidence you can audit.",
+    )
 
-    left, right = st.columns([1.7, 1], gap="large")
-    upload = None
-    cnv_upload = None
-    with left, st.container(border=True):
-        ui.label("Patient case", "user")
-        source = st.radio("Input", ["Demo case", "Upload your own"], horizontal=True,
-                          label_visibility="collapsed")
-        if source == "Demo case":
-            cases = {load_case(p)["title"]: p for p in DEMO_CASES}
-            case = load_case(cases[st.selectbox("Case", list(cases))])
-            case.pop("hpo_terms", None)  # the agent maps the phenotype itself
-            ui.card(None, case["phenotype"])
-            st.caption("Synthetic case: a real pathogenic ClinVar variant hidden among real benign and carrier "
-                       "variants. Not a real patient.")
-        else:
-            st.warning("Do not upload identifiable patient data: variants go to public APIs (Ensembl, gnomAD, "
-                       "NCBI, Monarch, Open Targets) and the phenotype text to the LLM provider (xAI). The "
-                       "analysis stays private to this browser session; download the run file to keep it.",
-                       icon=":material/shield:")
-            upload = st.file_uploader("Variant file (VCF on GRCh38, or one HGVS / chrom-pos-ref-alt per line)",
-                                      type=["vcf", "gz", "txt"], key="variant_upload")
-            pheno_upload = st.file_uploader(
-                "Phenotype file (plain text, English — e.g. sex, age, clinical features)",
-                type=["txt", "md"], key="pheno_upload")
-            cnv_upload = st.file_uploader("Optional CNV BED/TSV (chrom start end type)",
-                                          type=["bed", "tsv", "txt"], key="cnv_upload")
-            with st.expander("Optional trio sample names (multi-sample VCF)"):
-                trio_proband = st.text_input("Proband sample", placeholder="defaults to first sample")
-                trio_mother = st.text_input("Mother sample")
-                trio_father = st.text_input("Father sample")
-            phenotype = ""
-            if pheno_upload:
-                try:
-                    phenotype = pheno_upload.getvalue().decode("utf-8").strip()
-                except UnicodeDecodeError:
-                    phenotype = pheno_upload.getvalue().decode("latin-1").strip()
-                if phenotype:
-                    with st.expander("Phenotype preview", expanded=False):
-                        st.text(phenotype[:2000] + ("…" if len(phenotype) > 2000 else ""))
-            case = ({"title": "Uploaded case", "private": True, "phenotype": phenotype}
-                    if upload and phenotype else None)
-            if case and (trio_proband or trio_mother or trio_father):
-                case["trio"] = {k: v for k, v in {
-                    "proband": trio_proband.strip() or None,
-                    "mother": trio_mother.strip() or None,
-                    "father": trio_father.strip() or None,
-                }.items() if v}
-
+    mode = st.radio("Case source", ["Compose a case", "Demo library"], horizontal=True,
+                    label_visibility="collapsed", key="case_source")
     used = st.session_state.get("runs_used", 0)
-    with right, st.container(border=True):
-        ui.label("Run the agent", "chip")
-        model = MODELS[st.selectbox("Model", list(MODELS))]
-        start = st.button("Run the agent", type="primary", width="stretch", icon=":material/play_arrow:",
+    case = None
+    classified = None
+    prompt = ""
+
+    if mode == "Demo library":
+        cases = {load_case(p)["title"]: p for p in DEMO_CASES}
+        case = load_case(cases[st.selectbox("Demo case", list(cases))])
+        case.pop("hpo_terms", None)
+        st.markdown(f"*{case['phenotype'][:280]}{'…' if len(case['phenotype']) > 280 else ''}*")
+        st.caption("Synthetic demo: a real ClinVar pathogenic variant among benign/carrier decoys.")
+    else:
+        ui.composer_banner(
+            "Paste clinical notes below, or attach phenotype + variant files. "
+            "Do not upload identifiable patient data — variants hit public APIs; phenotype text goes to the model.",
+            "Accepted: VCF / VCF.gz · HGVS list · phenotype .txt/.md · CNV BED · BAM / CRAM (+ .bai/.crai)",
+        )
+        files = st.file_uploader(
+            "Attach phenotype, VCF/HGVS, optional BAM/CRAM or CNV",
+            type=["vcf", "gz", "txt", "md", "bed", "tsv", "bam", "cram", "bai", "crai", "csi"],
+            accept_multiple_files=True,
+            key="chat_attachments",
+        )
+        prompt = st.text_area(
+            "Message",
+            height=110,
+            placeholder="Sex: female. Age 4 years. Clinical features: febrile seizures, ataxia… "
+                        "(or attach a phenotype .txt and leave a short note here)",
+            label_visibility="collapsed",
+            key="composer_message",
+        )
+        classified = _classify_uploads(files)
+        phenotype = (prompt or "").strip()
+        if classified.get("phenotype"):
+            file_pheno = _decode_text(classified["phenotype"]).strip()
+            phenotype = f"{file_pheno}\n{phenotype}".strip() if phenotype else file_pheno
+        if classified.get("notes"):
+            for n in classified["notes"]:
+                st.caption(n)
+        if classified.get("alignment") and not classified.get("variants"):
+            st.info("BAM/CRAM attached. RareDx reads alignment headers for context but still needs "
+                    "called variants (VCF or HGVS list) to triage.", icon=":material/info:")
+        ready = bool(phenotype and classified.get("variants"))
+        case = ({"title": "Uploaded case", "private": True, "phenotype": phenotype}
+                if ready else None)
+        with st.expander("Optional trio sample names", expanded=False):
+            trio_proband = st.text_input("Proband", placeholder="first VCF sample by default")
+            trio_mother = st.text_input("Mother")
+            trio_father = st.text_input("Father")
+        if case and (trio_proband or trio_mother or trio_father):
+            case["trio"] = {k: v for k, v in {
+                "proband": trio_proband.strip() or None,
+                "mother": trio_mother.strip() or None,
+                "father": trio_father.strip() or None,
+            }.items() if v}
+
+    c1, c2 = st.columns([2, 1])
+    with c1:
+        model = MODELS[st.selectbox("Model", list(MODELS), label_visibility="collapsed")]
+    with c2:
+        start = st.button("Run RareDx", type="primary", width="stretch",
                           disabled=case is None or used >= MAX_RUNS_PER_SESSION)
-        if used >= MAX_RUNS_PER_SESSION:
-            st.caption("Run limit for this session reached. Browse the Case library instead.")
-        else:
-            st.caption(f"{MAX_RUNS_PER_SESSION - used} of {MAX_RUNS_PER_SESSION} runs left in this session. "
-                       "A run takes one to three minutes; repeated runs come from the cache.")
-        st.markdown("1. Map the phenotype to HPO terms\n2. Triage every variant\n"
-                    "3. Investigate the strongest candidates\n4. Find papers and drugs\n5. Write a checked report")
+    if used >= MAX_RUNS_PER_SESSION:
+        st.caption("Session run limit reached.")
+    else:
+        st.caption(f"{MAX_RUNS_PER_SESSION - used} runs left this session · research support, not a diagnosis")
 
     if start:
         st.session_state["runs_used"] = used + 1
         folder = None
         if case.get("private"):
-            # the file is written only now, and its folder is removed right after the run
             stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
             folder = UPLOADS / f"{session_id()}-{stamp}"
             folder.mkdir(parents=True, exist_ok=True)
-            path = folder / generic_file_name(upload.name)  # the original file name is never stored
-            path.write_bytes(upload.getvalue())
+            vfile = classified["variants"]
+            path = folder / generic_file_name(vfile.name)
+            path.write_bytes(vfile.getvalue())
             case = {**case, "id": f"upload-{stamp}", "title": f"Uploaded case ({stamp})",
                     "variants_file": str(path)}
-            if cnv_upload:
+            if classified.get("cnv"):
                 cnv_path = folder / "cnvs.bed"
-                cnv_path.write_bytes(cnv_upload.getvalue())
+                cnv_path.write_bytes(classified["cnv"].getvalue())
                 case["cnv_file"] = str(cnv_path)
-        with st.status("The agent is working: it decides which tool to call next", expanded=True) as status:
+            if classified.get("alignment"):
+                from tools.bam import inspect_alignment
+                aln_name = "alignment.cram" if classified["alignment"].name.lower().endswith(".cram") \
+                    else "alignment.bam"
+                aln_path = folder / aln_name
+                aln_path.write_bytes(classified["alignment"].getvalue())
+                if classified.get("index"):
+                    idx = classified["index"]
+                    (folder / idx.name.replace(" ", "_")).write_bytes(idx.getvalue())
+                case["alignment_file"] = str(aln_path)
+                case["alignment_meta"] = inspect_alignment(aln_path)
+        with st.status("RareDx is working", expanded=True) as status:
             box = st.container()
             try:
                 run = run_agent(case, on_event=lambda e: show_event(e, box), model=model)
             finally:
                 if folder:
                     shutil.rmtree(folder, ignore_errors=True)
-            # uploaded cases go to a per-session folder that the Case library never lists
             saved = save_run(run, PRIVATE / session_id() if case.get("private") else RUNS)
-            status.update(label=f"Finished: {run.usage['llm_calls']} model calls "
-                                f"({run.usage['cached_calls']} from cache), about ${run.usage['cost_usd']:.3f}",
+            status.update(label=f"Finished · {run.usage['llm_calls']} model calls · "
+                                f"~${run.usage['cost_usd']:.3f}",
                           state="complete" if run.final else "error", expanded=False)
         st.session_state["current_run"] = str(saved)
 
@@ -445,6 +499,8 @@ For therapy: Open Targets (gene, disease, neighbor-gene drugs; LoF/GoF direction
 PMC repurposing abstracts, and ClinicalTrials.gov interventional studies. Literature- and
 trial-suggested drugs are accepted only when grounded in returned abstracts or NCT interventions.
 Trio segregation, CNV BED overlap, and PanelApp priors feed the ranking when provided.
+BAM/CRAM may be attached for alignment context (header via optional pysam); RareDx does not call
+variants from reads — a GRCh38 VCF or HGVS list is still required for triage.
 
 **Report.** Tables come straight from the tools. Only the interpretation is written by the model, and
 it is checked: variant IDs, HPO IDs, PMIDs and drug names that no tool returned are flagged.

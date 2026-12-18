@@ -28,7 +28,10 @@ TOP_GENES_SHOWN = 5
 RUNS_DIR = Path(__file__).resolve().parent / "runs"
 
 SYSTEM_PROMPT = """You are RareDx, a research assistant for rare-disease variant interpretation.
-You get a patient case (phenotype + variant file) and tools. Work like a careful clinical geneticist:
+You get a patient case (phenotype + genetic files) and tools. Work like a careful clinical geneticist.
+Accepted inputs the product supports: GRCh38 VCF/VCF.gz, HGVS or chrom-pos-ref-alt lists, CNV BED/TSV,
+multi-sample VCF with trio roles, and BAM/CRAM alignments (header/context only — triage uses called
+variants from a VCF or HGVS list, not reads from the BAM).
 1. Pick the 4-8 most specific clinical features from the phenotype text and call map_phenotype_to_hpo
    with SHORT phrases (1-4 words, e.g. "febrile seizure", "ataxia"). Keep only terms that match.
 2. Call triage_variants with HPO IDs copied exactly from map_phenotype_to_hpo (unverified IDs are
@@ -559,12 +562,44 @@ def generic_file_name(path):
     return "patient.vcf" if name.endswith(".vcf") else "patient.txt"
 
 
+def _case_brief(case):
+    """Privacy-safe case summary for the first user message (no real file names)."""
+    lines = [
+        f"Patient phenotype: {case['phenotype']}",
+        f"Variant file: {generic_file_name(case['variants_file'])}",
+    ]
+    if case.get("cnv_file"):
+        lines.append("CNV file: patient_cnvs.bed (pre-called; included when you call triage_variants).")
+    if case.get("trio"):
+        lines.append(f"Trio sample roles: {json.dumps(case['trio'])}")
+    meta = case.get("alignment_meta")
+    if case.get("alignment_file") or meta:
+        fmt = (meta or {}).get("format") or (
+            "cram" if str(case.get("alignment_file", "")).lower().endswith(".cram") else "bam")
+        bits = [f"Alignment file: patient.{fmt} (header/context only — do not treat as called variants)."]
+        if meta:
+            if meta.get("samples"):
+                bits.append(f"Read-group samples: {meta['samples']}.")
+            if meta.get("platforms"):
+                bits.append(f"Platforms: {meta['platforms']}.")
+            if meta.get("note"):
+                bits.append(meta["note"])
+            elif not meta.get("ok"):
+                bits.append(meta.get("error") or "Alignment could not be inspected.")
+        else:
+            bits.append("Triage still uses the VCF/HGVS variant file, not reads from the alignment.")
+        lines.append(" ".join(bits))
+    return "\n".join(lines)
+
+
 def run_agent(case, max_steps=MAX_STEPS, on_event=print, model=None):
     """Let Grok drive the analysis. on_event(dict) is called for every step (UI hook)."""
+    if case.get("alignment_file") and not case.get("alignment_meta"):
+        from tools.bam import inspect_alignment
+        case = {**case, "alignment_meta": inspect_alignment(case["alignment_file"])}
     run = CaseRun(case)
     history = [{"role": "system", "content": SYSTEM_PROMPT},
-               {"role": "user", "content": f"Patient phenotype: {case['phenotype']}\n"
-                                           f"Variant file: {generic_file_name(case['variants_file'])}"}]
+               {"role": "user", "content": _case_brief(case)}]
     for step in range(1, max_steps + 1):
         answer = llm.respond(history, TOOLS, model=model)
         if not answer["ok"]:
@@ -631,11 +666,12 @@ def save_run(run, folder=RUNS_DIR):
 
 
 def load_case(path):
-    """case.json: {"id", "title", "phenotype", "variants_file"} (+ optional trio/cnv_file).
+    """case.json: {"id", "title", "phenotype", "variants_file"} (+ optional trio/cnv/alignment).
 
     Optional keys:
       trio: {"proband", "mother", "father"} sample names in a multi-sample VCF
       cnv_file: path to a BED/TSV of pre-called CNVs (relative to case.json)
+      alignment_file: BAM/CRAM path (header inspected; not used for variant calling)
       expected_gene: for evaluation only
     """
     path = Path(path)
@@ -643,6 +679,8 @@ def load_case(path):
     case["variants_file"] = str(path.parent / case["variants_file"])
     if case.get("cnv_file"):
         case["cnv_file"] = str(path.parent / case["cnv_file"])
+    if case.get("alignment_file"):
+        case["alignment_file"] = str(path.parent / case["alignment_file"])
     return case
 
 

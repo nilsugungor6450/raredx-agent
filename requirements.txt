@@ -2,3 +2,6 @@ openai>=3.73.0
 python-dotenv>=1.2.4
 requests>=2.34.2
 streamlit>=1.68.0
+
+# Optional — BAM/CRAM header metadata (pip install 'pysam>=0.22.0').
+# Without it, BAM/CRAM uploads are still accepted; triage always needs VCF/HGVS.

@@ -12,17 +12,21 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
-INK = "#0b1324"
-MUTED = "#5b6b84"
-LINE = "#e3e8f0"
-NAVY = "#0b1f3a"
-TEAL = "#0f766e"
-TEAL_LIGHT = "#5eead4"
-VIOLET = "#6d28d9"
-BLUE = "#1d4ed8"
-AMBER = "#b45309"
-CORAL = "#e11d48"
-SLATE = "#94a3b8"
+# Light editorial clinical palette (cool paper, ink, sea-glass accent — not purple/dark/cream kitsch)
+INK = "#1c2430"
+MUTED = "#5a6573"
+LINE = "#d8dee6"
+NAVY = "#243447"
+TEAL = "#1a5f6a"
+TEAL_LIGHT = "#3d8a96"
+VIOLET = "#3d6b8a"  # slate-blue, not purple
+BLUE = "#2f5d7a"
+AMBER = "#8b5a2b"
+CORAL = "#9a3b3b"
+SLATE = "#8a94a1"
+PAPER = "#f3f5f7"
+SURFACE = "#ffffff"
+WASH = "#e4ebf0"
 
 STAGES = {"APPROVAL": (4, "Approved"), "PHASE_4": (4, "Approved"), "PHASE_3": (3, "Phase 3"),
           "PHASE_2_3": (3, "Phase 3"), "PHASE_2": (2, "Phase 2"), "PHASE_1_2": (2, "Phase 2"),
@@ -68,115 +72,134 @@ TOOLS = {
 
 CSS = f"""
 <style>
+@import url('https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600;6..72,700&family=Source+Sans+3:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
 [data-testid="stAppDeployButton"] {{ display: none; }}
-.block-container, [data-testid="stMainBlockContainer"] {{ max-width: 1240px; padding-top: 3.4rem; }}
-.stTabs [data-baseweb="tab-list"] {{ gap: 4px; border-bottom: 1px solid {LINE}; }}
-.stTabs [data-baseweb="tab"] {{ padding: 8px 14px; font-weight: 550; color: {MUTED}; }}
+.stApp {{ background:
+    radial-gradient(120% 80% at 10% -10%, {WASH} 0%, transparent 55%),
+    radial-gradient(90% 60% at 100% 0%, #dfe8ee 0%, transparent 45%),
+    {PAPER}; }}
+.block-container, [data-testid="stMainBlockContainer"] {{ max-width: 920px; padding-top: 2.2rem; padding-bottom: 4rem; }}
+section[data-testid="stSidebar"] {{ background: {WASH} !important; border-right: 1px solid {LINE}; }}
+.stTabs [data-baseweb="tab-list"] {{ gap: 2px; border-bottom: 1px solid {LINE}; }}
+.stTabs [data-baseweb="tab"] {{ padding: 8px 12px; font-weight: 600; color: {MUTED}; }}
 .stTabs [aria-selected="true"] {{ color: {TEAL}; }}
 
-.rx-icon {{ width: 1em; height: 1em; stroke: currentColor; fill: none; stroke-width: 2;
+.rx-icon {{ width: 1em; height: 1em; stroke: currentColor; fill: none; stroke-width: 1.75;
             stroke-linecap: round; stroke-linejoin: round; flex: none; }}
-.rx-label {{ display: flex; align-items: center; gap: 7px; font-size: .7rem; font-weight: 650;
-             letter-spacing: .12em; text-transform: uppercase; color: {MUTED}; margin: 2px 0 10px; }}
+.rx-label {{ display: flex; align-items: center; gap: 7px; font-size: .68rem; font-weight: 650;
+             letter-spacing: .14em; text-transform: uppercase; color: {MUTED}; margin: 2px 0 10px; }}
 
-.rx-hero {{ position: relative; overflow: hidden; display: flex; align-items: center;
-            justify-content: space-between; gap: 28px; padding: 30px 36px; margin-bottom: 22px;
-            border-radius: 20px; color: #e6eef8;
-            background: radial-gradient(130% 150% at 100% 0%, #1e5a8a 0%, {NAVY} 52%, #07152a 100%);
-            box-shadow: 0 18px 40px -22px rgba(11,31,58,.7); }}
-.rx-eyebrow {{ font-size: .72rem; font-weight: 650; letter-spacing: .16em; text-transform: uppercase;
-               color: {TEAL_LIGHT}; }}
-.rx-hero-title {{ font-family: 'Space Grotesk', Inter, sans-serif; font-size: 2.55rem; font-weight: 700;
-                  letter-spacing: -.025em; color: #fff; line-height: 1.05; margin: 8px 0 10px; }}
-.rx-hero-sub {{ max-width: 640px; color: #b6c6da; font-size: 1rem; line-height: 1.6; }}
-.rx-chips {{ display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }}
-.rx-chip {{ display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; border-radius: 999px;
-            font-size: .78rem; color: #dbe7f5; background: rgba(255,255,255,.07);
-            border: 1px solid rgba(255,255,255,.14); }}
-.rx-chip .rx-icon {{ color: {TEAL_LIGHT}; }}
-.rx-hero-art {{ flex: none; }}
-@media (max-width: 980px) {{ .rx-hero-art {{ display: none; }} }}
+.rx-hero {{ position: relative; overflow: hidden; padding: 48px 8px 28px; margin: 0 0 8px;
+            text-align: left; color: {INK};
+            background: transparent; border: none; box-shadow: none; border-radius: 0; }}
+.rx-brand {{ font-family: 'Newsreader', Georgia, serif; font-size: clamp(3rem, 8vw, 4.4rem); font-weight: 600;
+             letter-spacing: -.03em; line-height: .95; color: {INK}; margin: 0 0 14px; }}
+.rx-eyebrow {{ font-size: .7rem; font-weight: 650; letter-spacing: .18em; text-transform: uppercase;
+               color: {TEAL}; margin-bottom: 10px; }}
+.rx-hero-title {{ display: none; }}
+.rx-hero-sub {{ max-width: 34rem; color: {MUTED}; font-size: 1.12rem; line-height: 1.55;
+                font-weight: 400; margin: 0; }}
+.rx-chips {{ display: none; }}
+.rx-hero-art {{ display: none; }}
+
+.rx-composer {{ margin: 8px 0 10px; padding: 18px 20px 16px; background: {SURFACE};
+                border: 1px solid {LINE}; border-radius: 4px;
+                border-left: 3px solid {TEAL};
+                box-shadow: 0 12px 40px -28px rgba(28,36,48,.28); }}
+.rx-composer-hint {{ font-size: .88rem; color: {MUTED}; line-height: 1.5; margin: 0 0 10px; }}
+.rx-composer-formats {{ font-size: .76rem; color: {SLATE}; margin: 0; letter-spacing: .01em;
+                        font-family: 'IBM Plex Mono', ui-monospace, Menlo, monospace; }}
+div[data-testid="stTextArea"] textarea {{
+  font-family: 'Source Sans 3', 'Segoe UI', sans-serif !important;
+  font-size: 1.02rem !important; line-height: 1.5 !important;
+  border-radius: 4px !important; min-height: 110px !important;
+}}
+div[data-testid="stFileUploader"] {{
+  background: {SURFACE}; border: 1px dashed {LINE}; border-radius: 4px; padding: 4px 8px 8px;
+  margin-bottom: 8px;
+}}
 
 .rx-pagehead {{ display: flex; align-items: flex-end; justify-content: space-between; gap: 24px;
                 padding-bottom: 16px; margin-bottom: 22px; border-bottom: 1px solid {LINE}; }}
 .rx-pagehead .rx-eyebrow {{ color: {TEAL}; }}
-.rx-pagehead-title {{ font-family: 'Space Grotesk', Inter, sans-serif; font-size: 2rem; font-weight: 700;
+.rx-pagehead-title {{ font-family: 'Newsreader', Georgia, serif; font-size: 2.1rem; font-weight: 600;
                       letter-spacing: -.02em; color: {INK}; margin: 4px 0 6px; line-height: 1.15; }}
 .rx-pagehead p {{ color: {MUTED}; max-width: 760px; margin: 0; line-height: 1.55; }}
 
-.rx-card {{ background: #fff; border: 1px solid {LINE}; border-radius: 14px; padding: 16px 18px;
-            box-shadow: 0 1px 2px rgba(16,24,40,.04); margin-bottom: 12px; line-height: 1.6; color: {INK}; }}
+.rx-card {{ background: {SURFACE}; border: 1px solid {LINE}; border-radius: 4px; padding: 16px 18px;
+            margin-bottom: 12px; line-height: 1.6; color: {INK}; box-shadow: none; }}
 
 .rx-stats {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px;
              margin: 6px 0 18px; }}
-.rx-stat {{ display: flex; gap: 12px; align-items: center; background: #fff; border: 1px solid {LINE};
-            border-radius: 14px; padding: 14px 16px; }}
+.rx-stat {{ display: flex; gap: 12px; align-items: center; background: {SURFACE}; border: 1px solid {LINE};
+            border-radius: 4px; padding: 14px 16px; }}
 .rx-stat-icon {{ display: flex; align-items: center; justify-content: center; width: 38px; height: 38px;
-                 border-radius: 10px; font-size: 19px; background: #ecfdf9; color: {TEAL}; }}
-.rx-stat-value {{ font-family: 'Space Grotesk', Inter, sans-serif; font-size: 1.45rem; font-weight: 700;
+                 border-radius: 4px; font-size: 19px; background: {WASH}; color: {TEAL}; }}
+.rx-stat-value {{ font-family: 'Newsreader', Georgia, serif; font-size: 1.5rem; font-weight: 600;
                   color: {INK}; line-height: 1.1; font-variant-numeric: tabular-nums; }}
 .rx-stat-label {{ font-size: .74rem; color: {MUTED}; margin-top: 2px; }}
 
 .rx-verdict {{ position: relative; overflow: hidden; display: flex; flex-wrap: wrap; align-items: center;
                justify-content: space-between; gap: 18px; padding: 22px 26px; margin: 6px 0 14px;
-               border-radius: 18px; background: linear-gradient(105deg, #ecfdf9 0%, #ffffff 58%);
-               border: 1px solid #c4ebe4; }}
-.rx-verdict-gene {{ font-family: 'Space Grotesk', Inter, sans-serif; font-size: 2.7rem; font-weight: 700;
+               border-radius: 4px; background: {SURFACE}; border: 1px solid {LINE};
+               border-left: 3px solid {TEAL}; }}
+.rx-verdict-gene {{ font-family: 'Newsreader', Georgia, serif; font-size: 2.6rem; font-weight: 600;
                     color: {TEAL}; letter-spacing: -.03em; line-height: 1; margin: 2px 0 12px; }}
 .rx-verdict-side {{ text-align: right; color: {MUTED}; font-size: .85rem; line-height: 1.7; }}
-.rx-verdict-failed {{ background: linear-gradient(105deg, #fff1f2 0%, #ffffff 58%); border-color: #fecdd3; }}
+.rx-verdict-failed {{ border-left-color: {CORAL}; }}
 
-.rx-pill {{ display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px;
+.rx-pill {{ display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 3px;
             font-size: .76rem; font-weight: 600; margin: 2px 6px 2px 0; border: 1px solid transparent; }}
-.rx-pill-teal {{ background: #ecfdf9; color: {TEAL}; border-color: #b5e8df; }}
-.rx-pill-violet {{ background: #f5f3ff; color: {VIOLET}; border-color: #ddd6fe; }}
-.rx-pill-coral {{ background: #fff1f2; color: {CORAL}; border-color: #fecdd3; }}
-.rx-pill-amber {{ background: #fffbeb; color: {AMBER}; border-color: #fde68a; }}
-.rx-pill-slate {{ background: #f1f5f9; color: {MUTED}; border-color: {LINE}; }}
-.rx-mono {{ font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace; font-size: .78rem; }}
+.rx-pill-teal {{ background: #e8f2f3; color: {TEAL}; border-color: #c5dce0; }}
+.rx-pill-violet {{ background: #eaf0f4; color: {VIOLET}; border-color: #c9d5df; }}
+.rx-pill-coral {{ background: #f5eaea; color: {CORAL}; border-color: #e0c8c8; }}
+.rx-pill-amber {{ background: #f3eee6; color: {AMBER}; border-color: #e0d2bc; }}
+.rx-pill-slate {{ background: {WASH}; color: {MUTED}; border-color: {LINE}; }}
+.rx-mono {{ font-family: 'IBM Plex Mono', ui-monospace, Menlo, monospace; font-size: .78rem; }}
 
 .rx-funnel {{ display: flex; flex-direction: column; gap: 7px; }}
 .rx-fun-row {{ display: grid; grid-template-columns: 200px 1fr; align-items: center; gap: 12px; }}
 .rx-fun-label {{ font-size: .82rem; color: {MUTED}; text-align: right; }}
-.rx-fun-bar {{ height: 26px; border-radius: 7px; display: flex; align-items: center; justify-content: flex-end;
+.rx-fun-bar {{ height: 26px; border-radius: 3px; display: flex; align-items: center; justify-content: flex-end;
                padding: 0 10px; font-weight: 650; font-size: .82rem; min-width: 38px;
                font-variant-numeric: tabular-nums; }}
 
 .rx-tl {{ position: relative; padding: 0 0 4px 44px; margin: 0; }}
-.rx-tl::before {{ content: ""; position: absolute; left: 15px; top: 34px; bottom: -18px; width: 2px;
+.rx-tl::before {{ content: ""; position: absolute; left: 15px; top: 34px; bottom: -18px; width: 1px;
                   background: {LINE}; }}
 .rx-tl-last::before {{ display: none; }}
 .rx-tl-dot {{ position: absolute; left: 0; top: 0; width: 32px; height: 32px; border-radius: 50%;
               display: flex; align-items: center; justify-content: center; font-size: 15px; }}
 .rx-tl-head {{ display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 32px; }}
 .rx-tl-step {{ font-size: .72rem; font-weight: 700; color: {SLATE}; letter-spacing: .06em; }}
-.rx-tl-tool {{ font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace; font-size: .8rem;
-               font-weight: 600; color: {INK}; word-break: break-word; }}
+.rx-tl-tool {{ font-family: 'IBM Plex Mono', ui-monospace, Menlo, monospace; font-size: .8rem;
+               font-weight: 500; color: {INK}; word-break: break-word; }}
 .rx-tl-meta {{ font-size: .74rem; color: {SLATE}; }}
 .rx-tl-why {{ color: {MUTED}; font-size: .86rem; line-height: 1.5; margin: 2px 0; }}
-.rx-tl-out {{ color: {INK}; font-size: .88rem; line-height: 1.5; background: #f8fafc; border: 1px solid {LINE};
-              border-radius: 9px; padding: 7px 11px; margin-top: 4px; }}
+.rx-tl-out {{ color: {INK}; font-size: .88rem; line-height: 1.5; background: {WASH}; border: 1px solid {LINE};
+              border-radius: 3px; padding: 7px 11px; margin-top: 4px; }}
 
-.rx-pipe {{ display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin: 6px 0 22px; }}
+.rx-pipe {{ display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin: 6px 0 22px; }}
 @media (max-width: 980px) {{ .rx-pipe {{ grid-template-columns: 1fr 1fr; }} }}
-.rx-pipe-step {{ position: relative; background: #fff; border: 1px solid {LINE}; border-radius: 16px;
+.rx-pipe-step {{ position: relative; background: {SURFACE}; border: 1px solid {LINE}; border-radius: 4px;
                  padding: 16px; }}
-.rx-pipe-step:not(:last-child)::after {{ content: ""; position: absolute; right: -11px; top: 34px;
-                 width: 8px; height: 8px; border-top: 2px solid {SLATE}; border-right: 2px solid {SLATE};
+.rx-pipe-step:not(:last-child)::after {{ content: ""; position: absolute; right: -9px; top: 34px;
+                 width: 7px; height: 7px; border-top: 1.5px solid {SLATE}; border-right: 1.5px solid {SLATE};
                  transform: rotate(45deg); }}
 .rx-pipe-agent {{ background: {NAVY}; border-color: {NAVY}; }}
-.rx-pipe-icon {{ width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center;
-                 justify-content: center; font-size: 18px; background: #ecfdf9; color: {TEAL};
+.rx-pipe-icon {{ width: 36px; height: 36px; border-radius: 4px; display: flex; align-items: center;
+                 justify-content: center; font-size: 18px; background: {WASH}; color: {TEAL};
                  margin-bottom: 12px; }}
-.rx-pipe-agent .rx-pipe-icon {{ background: rgba(94,234,212,.14); color: {TEAL_LIGHT}; }}
+.rx-pipe-agent .rx-pipe-icon {{ background: rgba(255,255,255,.08); color: #9ec5cc; }}
 .rx-pipe-num {{ font-size: .7rem; font-weight: 700; letter-spacing: .1em; color: {SLATE}; }}
-.rx-pipe-title {{ font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 700; font-size: 1.05rem;
+.rx-pipe-title {{ font-family: 'Newsreader', Georgia, serif; font-weight: 600; font-size: 1.08rem;
                   color: {INK}; margin: 2px 0 4px; }}
 .rx-pipe-agent .rx-pipe-title {{ color: #fff; }}
 .rx-pipe-text {{ font-size: .82rem; color: {MUTED}; line-height: 1.45; min-height: 2.4em; }}
-.rx-pipe-agent .rx-pipe-text {{ color: #b6c6da; }}
+.rx-pipe-agent .rx-pipe-text {{ color: #b7c4d0; }}
 .rx-pipe-src {{ font-size: .72rem; color: {TEAL}; margin-top: 10px; font-weight: 600; }}
-.rx-pipe-agent .rx-pipe-src {{ color: {TEAL_LIGHT}; }}
+.rx-pipe-agent .rx-pipe-src {{ color: #9ec5cc; }}
 </style>
 """
 
@@ -224,38 +247,41 @@ def helix(width=380, height=150, turns=2.2, strand_a=TEAL_LIGHT, strand_b="#93c5
             f'<polyline points="{" ".join(points_a)}" fill="none" stroke="{strand_a}" stroke-width="2.6"/></svg>')
 
 
-LOGO = ('<svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true">'
-        '<rect width="40" height="40" rx="11" fill="#0f766e"/>'
-        '<path d="M13 8c0 7 14 7 14 12s-14 5-14 12" stroke="#5eead4" stroke-width="2.4" fill="none" '
+LOGO = ('<svg width="32" height="32" viewBox="0 0 40 40" aria-hidden="true">'
+        '<rect width="40" height="40" rx="3" fill="#1a5f6a"/>'
+        '<path d="M13 8c0 7 14 7 14 12s-14 5-14 12" stroke="#d7e8eb" stroke-width="2.2" fill="none" '
         'stroke-linecap="round"/>'
-        '<path d="M27 8c0 7-14 7-14 12s14 5 14 12" stroke="#ffffff" stroke-width="2.4" fill="none" '
-        'stroke-linecap="round"/>'
-        '<path d="M15.5 13h9M15.5 27h9" stroke="#ffffff" stroke-opacity=".55" stroke-width="1.6" '
+        '<path d="M27 8c0 7-14 7-14 12s14 5 14 12" stroke="#ffffff" stroke-width="2.2" fill="none" '
         'stroke-linecap="round"/></svg>')
 
 
 def sidebar_brand():
     _html(f'<div style="display:flex;align-items:center;gap:11px;margin:0 0 20px">{LOGO}'
-          '<div><div style="font-family:\'Space Grotesk\',Inter,sans-serif;font-weight:700;font-size:1.3rem;'
-          'color:#ffffff;line-height:1">RareDx</div>'
-          '<div style="font-size:.66rem;color:#8ea3c0;letter-spacing:.12em;margin-top:4px">'
-          'VARIANT INTERPRETATION AGENT</div></div></div>')
+          '<div><div style="font-family:\'Newsreader\',Georgia,serif;font-weight:600;font-size:1.35rem;'
+          f'color:{INK};line-height:1">RareDx</div>'
+          f'<div style="font-size:.66rem;color:{MUTED};letter-spacing:.12em;margin-top:4px">'
+          'RARE DISEASE AGENT</div></div></div>')
 
 
 def sidebar_sources(sources):
     rows = "".join(f'<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;'
-                   f'border-bottom:1px solid rgba(255,255,255,.07);font-size:.8rem">'
-                   f'<span style="color:#dbe4f0">{esc(name)}</span>'
-                   f'<span style="color:#8ea3c0">{esc(role)}</span></div>' for name, role in sources)
-    _html(f'<div class="rx-label" style="color:#8ea3c0;margin-top:6px">Data sources</div>{rows}')
+                   f'border-bottom:1px solid {LINE};font-size:.8rem">'
+                   f'<span style="color:{INK}">{esc(name)}</span>'
+                   f'<span style="color:{MUTED}">{esc(role)}</span></div>' for name, role in sources)
+    _html(f'<div class="rx-label" style="margin-top:6px">Data sources</div>{rows}')
 
 
-def hero(eyebrow, title, subtitle, chips):
-    chip_html = "".join(f'<span class="rx-chip">{icon(i)}{esc(t)}</span>' for i, t in chips)
-    _html(f'<div class="rx-hero"><div><div class="rx-eyebrow">{esc(eyebrow)}</div>'
-          f'<div class="rx-hero-title">{esc(title)}</div><div class="rx-hero-sub">{esc(subtitle)}</div>'
-          f'<div class="rx-chips">{chip_html}</div></div>'
-          f'<div class="rx-hero-art">{helix()}</div></div>')
+def hero(eyebrow, title, subtitle, chips=None):
+    """Brand-first first viewport: product name is the hero signal."""
+    _html(f'<div class="rx-hero"><div class="rx-eyebrow">{esc(eyebrow)}</div>'
+          f'<div class="rx-brand">RareDx</div>'
+          f'<div class="rx-hero-sub">{esc(subtitle)}</div></div>')
+
+
+def composer_banner(hint, formats_line):
+    """Editorial chat tray intro above the Streamlit inputs."""
+    _html(f'<div class="rx-composer"><p class="rx-composer-hint">{esc(hint)}</p>'
+          f'<p class="rx-composer-formats">{esc(formats_line)}</p></div>')
 
 
 def page_header(eyebrow, title, subtitle):
@@ -383,7 +409,7 @@ def pipeline():
 
 # --- charts ------------------------------------------------------------------------------
 def _show(chart):
-    chart = chart.configure(background="transparent", font="Inter").configure_view(stroke=None).configure_axis(
+    chart = chart.configure(background="transparent", font="Source Sans 3").configure_view(stroke=None).configure_axis(
         labelColor=MUTED, titleColor=MUTED, labelFontSize=11.5, titleFontSize=11.5, titleFontWeight=500,
         domainColor=LINE, tickColor=LINE, gridColor="#eef2f7").configure_legend(
         orient="bottom", title=None, labelColor=INK, labelFontSize=11.5, symbolType="square")
