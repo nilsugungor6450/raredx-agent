@@ -422,13 +422,22 @@ def pipeline():
     """Five equal steps; click one to read detail. Step 4 is the agent — not a dead end."""
     if "pipe_step" not in st.session_state:
         st.session_state["pipe_step"] = 1
+
+    def _select(step):
+        # on_click runs before the next script body, so primary styling updates on first click
+        st.session_state["pipe_step"] = step
+
     cols = st.columns(5, gap="small")
-    for i, (icon_name, title, text, source, _detail) in enumerate(PIPELINE, 1):
+    for i, (_icon_name, title, _text, _source, _detail) in enumerate(PIPELINE, 1):
         with cols[i - 1]:
-            label = f"{i}. {title}"
-            if st.button(label, key=f"pipe_btn_{i}", width="stretch",
-                         type="primary" if st.session_state["pipe_step"] == i else "secondary"):
-                st.session_state["pipe_step"] = i
+            st.button(
+                f"{i}. {title}",
+                key=f"pipe_btn_{i}",
+                width="stretch",
+                type="primary" if st.session_state["pipe_step"] == i else "secondary",
+                on_click=_select,
+                args=(i,),
+            )
     selected = st.session_state["pipe_step"]
     cards = []
     for i, (icon_name, title, text, source, _detail) in enumerate(PIPELINE, 1):

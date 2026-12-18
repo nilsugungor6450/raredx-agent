@@ -12,28 +12,51 @@ that the model does not invent identifiers.
 
 ---
 
-## In the app (for demos)
+## In the app
 
 | Page / mode | What it is |
 |---|---|
-| **Demo library** (Analyze, default) | Three synthetic cases in `demo_case/` (SCN1A, MECP2, BUB1B). Default start so demos and first-time users never hit an empty upload form. |
-| **Compose a case** (Analyze) | Your own phenotype + GRCh38 VCF/HGVS (optional CNV / BAM). The path a bioinformatics researcher uses on real files. |
-| **Case library** | Browse **finished agent runs** (`library/` + server runs). Reopen results without re-running the model. Uploads stay private and unlisted. |
+| **Demo library** (Analyze, default) | Three synthetic cases in `demo_case/` (SCN1A, MECP2, BUB1B). One-click demos — no upload required. |
+| **Compose a case** (Analyze) | Your own phenotype + GRCh38 VCF/HGVS (optional CNV / BAM). The researcher path for real files. |
+| **Case library** | Finished agent runs (`library/` + server runs). Reopen without re-running. Uploads stay private. |
+| **Benchmark** | Where demo expected genes rank (from saved library runs). |
+| **Method** | Clickable 5-step pipeline + evidence-code table (PVS1, SpliceAI, heuristics, …). |
 
-These demos are **not** a blind evaluation set. They are known-answer walkthroughs for demos and UI smoke checks. A separate held-out case pack (if used for scoring) lives outside this public app so demo shortcuts and evaluation inputs stay distinct.
+**Quick path for judges / first visit:** Analyze → Demo library → Run RareDx (up to **5 runs** per browser session).
+
+These demos are **not** a blind evaluation set. They are known-answer walkthroughs. A separate
+held-out pack (if used for scoring) stays outside this public app.
 
 ---
 
 ## What it does
 
-1. Maps free-text phenotype → verified HPO terms (Monarch)
-2. Triages every variant (VEP → gnomAD → ClinVar → scored ranking)
-3. Matches gene diseases to the patient (phenotype + inheritance)
-4. Lets Grok investigate with tools (literature, Open Targets, trials, …)
-5. Writes a report where tables come from tools; LLM text is validated
+1. **Phenotype** — free text → verified HPO terms (Monarch)
+2. **Triage** — VEP → gnomAD (+ constraint) → ClinVar → deterministic scores (no LLM)
+3. **Match** — gene–disease phenotype + inheritance; optional PanelApp prior
+4. **Investigate** — Grok chooses tools (literature, therapy, deeper evidence)
+5. **Report** — grounded `finish_report`; inventable IDs/PMIDs/drugs flagged
 
 Optional inputs: multi-sample **trio** VCF, **CNV BED**, **BAM/CRAM** (alignment header/context —
 triage still needs a VCF or HGVS list; RareDx does not call variants from reads).
+
+After a run, **At a glance** surfaces why the top gene won (including unphased two-het warnings).
+
+---
+
+## Scoring (research ranking, not clinical ACMG)
+
+Transparent points in `scoring.py` / Method page. Highlights:
+
+| Area | Behaviour |
+|---|---|
+| **PVS1** | Strong on MANE; downgrade for last-exon / NMD escape, `start_lost`, non-MANE, or gene **not** LoF-constrained (gnomAD oe_lof_upper / pLI). Never Very Strong without curated mechanism. |
+| **SpliceAI** | ClinGen SVI Supporting: PP3 ≥ 0.2, BP4 ≤ 0.1; skipped if canonical splice already has PVS1. |
+| **Frequency** | Predicted LoF uses tighter BS1 (0.1%) than other consequences. |
+| **Two hits** | Homo/hemi → `two_hits`; two hets → `two_hits_unphased` (cis/trans unknown). |
+| **Phenotype / inheritance** | `PP4_heuristic` / `inheritance_heuristic` — RareDx thresholds, not published ACMG PP4. |
+
+Transcript preference: **MANE Select**, then Ensembl canonical (VEP).
 
 ---
 
@@ -45,7 +68,7 @@ triage still needs a VCF or HGVS list; RareDx does not call variants from reads)
 | **HGVS / chrom-pos-ref-alt** list | Same, one variant per line |
 | **CNV BED/TSV** | Pre-called DEL/DUP → gene overlap |
 | **Multi-sample VCF + trio roles** | De novo / segregation points |
-| **BAM / CRAM** (+ `.bai` / `.crai`) | Accepted for context; header via optional `pysam`; **not used for calling** |
+| **BAM / CRAM** (+ `.bai` / `.crai`) | Context only; optional `pysam` header; **not used for calling** |
 | Phenotype `.txt` / `.md` or typed notes | Clinical features |
 
 Not supported as callers: FASTQ, BAM-only analysis, PLINK, 23andMe dumps, automatic GRCh37→38 lift-over.
@@ -56,14 +79,14 @@ Not supported as callers: FASTQ, BAM-only analysis, PLINK, 23andMe dumps, automa
 
 | Path | Purpose |
 |---|---|
-| `app.py` | Streamlit UI (compose / demo / library / benchmark / method) |
-| `ui.py` | Editorial light theme, SVG, charts |
+| `app.py` | Streamlit UI (analyze / library / benchmark / method) |
+| `ui.py` | Editorial light theme, pipeline, charts |
 | `agent.py` | Grok tool loop + grounding checks |
-| `pipeline.py` | Deterministic triage |
+| `pipeline.py` | Deterministic triage (+ gene constraint batch) |
 | `scoring.py` | ACMG-inspired points + gene rank |
-| `tools/` | VEP, gnomAD, ClinVar, phenotype, PubMed, Open Targets, PanelApp, ClinicalTrials, BAM, CNV |
-| `demo_case/` | Demo library inputs (synthetic known-gene cases for easy demos) |
-| `library/` | Case library: committed finished run JSONs (reopen without re-running) |
+| `tools/` | VEP, gnomAD (+ constraint), ClinVar, phenotype, PubMed, Open Targets, PanelApp, ClinicalTrials, BAM, CNV |
+| `demo_case/` | Demo library inputs |
+| `library/` | Shared finished run JSONs |
 | `tests/` | Offline unit tests |
 
 ---
@@ -74,15 +97,15 @@ Not supported as callers: FASTQ, BAM-only analysis, PLINK, 23andMe dumps, automa
 phenotype + VCF[/BAM][/CNV]
         │
         ▼
- map HPO ──► triage (no LLM) ──► ranked genes
+ Phenotype → Triage → Match ──► ranked genes
         │                           │
-        └──── agent tools ◄─────────┘
+        └──── Investigate (Grok) ◄──┘
                   │
                   ▼
-         finish_report (grounded)
+              Report (grounded)
 ```
 
-Tool results are cached under `.cache/` so demos keep working offline after one warm run.
+Tool results are cached under `.cache/` so demos stay fast after one warm run.
 
 ---
 
@@ -90,7 +113,7 @@ Tool results are cached under `.cache/` so demos keep working offline after one 
 
 `find_therapy_options` combines:
 
-- Open Targets (disease-level, gene-level, neighbors; LoF/GoF direction notes)
+- Open Targets (gene, disease, neighbors; LoF/GoF direction notes)
 - PubMed + Europe PMC repurposing abstracts (drug name must appear in text)
 - ClinicalTrials.gov (NCT + intervention grounding)
 
@@ -101,24 +124,20 @@ Tool results are cached under `.cache/` so demos keep working offline after one 
 ### Principles
 
 - **Grounded claims.** Variant IDs, HPO IDs, PMIDs, NCT IDs, and drug names must come from tools.
-  Prefer tightening validators in `agent.py` over prompt-only fixes.
-- **Deterministic triage.** Scoring lives in `scoring.py` / `pipeline.py`. Do not move hard rules into
-  the LLM.
-- **Privacy.** Uploaded paths are rewritten before the model sees them (`generic_file_name`). Private
-  uploads are deleted after the run and never listed in the Case library.
+- **Deterministic triage.** Hard rules stay in `scoring.py` / `pipeline.py`, not the LLM.
+- **Privacy.** Paths are rewritten (`generic_file_name`); private uploads are deleted and unlisted.
 
 ### BAM / CRAM
 
-- Supported in the UI and case schema (`alignment_file`). The agent is told when an alignment is
-  present (`_case_brief` + system prompt).
-- `tools/bam.py` inspects headers when `pysam` is installed; without it, the file is still accepted.
-- **Do not add BAM fixtures or CI tests** that open real BAM/CRAM files — keep the offline suite free
-  of large binaries. Manual check only: `python -m tools.bam /path/to/sample.bam`.
+- UI + case schema (`alignment_file`); agent sees header context via `_case_brief`.
+- Optional `pysam`. **No BAM fixtures in CI** — `python -m tools.bam /path/to/sample.bam` only.
 
 ### Useful commands
 
 ```bash
 python -m unittest discover tests -v
+python evaluate.py                              # demo triage ranks (needs network/cache)
+python -m tools.gnomad --gene SCN1A
 python -m tools.pubmed --repurpose SCN1A "Dravet syndrome"
 python agent.py demo_case/dravet_scn1a/case.json
 ```
@@ -126,8 +145,6 @@ python agent.py demo_case/dravet_scn1a/case.json
 ### Deploy notes / how to start locally
 
 Live app: [https://raredx-agent.streamlit.app](https://raredx-agent.streamlit.app)
-
-To run from this repo:
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
@@ -137,7 +154,8 @@ export XAI_API_KEY=...   # Grok / xAI
 streamlit run app.py
 ```
 
-- Streamlit Cloud: put `XAI_API_KEY` in app Secrets; never commit `.env`.
+- Streamlit Cloud: `XAI_API_KEY` in Secrets; never commit `.env`.
+- Session run limit: **5** (`MAX_RUNS_PER_SESSION` in `app.py`).
 - `maxUploadSize` in `.streamlit/config.toml` is raised for large VCF/BAM uploads.
 
 ---
